@@ -81,7 +81,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 
 <div class="overlay" id="startOv">
   <h1>山海经幸存者</h1>
-  <div class="sub">V3.4 · 水墨版 · 15分钟三段劫</div>
+  <div class="sub">V3.4.1 · 过渡版 · 精灵重做中</div>
   <div class="wallet">💠 灵石 <span id="walletTxt">0</span></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
   <div class="beastrow" id="beastRow"></div>
@@ -972,12 +972,12 @@ function render() {
   if (!window._inkPat) {
     const pc = document.createElement('canvas'); pc.width = pc.height = 256;
     const pg = pc.getContext('2d');
-    for (let i = 0; i < 46; i++) { pg.fillStyle = 'rgba(' + (Math.random() < 0.6 ? '0,0,0' : '210,190,140') + ',' + (0.03 + Math.random() * 0.05) + ')'; pg.beginPath(); pg.ellipse(Math.random() * 256, Math.random() * 256, 14 + Math.random() * 46, 8 + Math.random() * 26, Math.random() * 3, 0, 7); pg.fill(); }
+    for (let i = 0; i < 46; i++) { pg.fillStyle = 'rgba(' + (Math.random() < 0.6 ? '0,0,0' : '210,190,140') + ',' + (0.03 + Math.random() * 0.05) + ')'; pg.beginPath(); pg.ellipse(Math.random() * 256, Math.random() * 256, 5 + Math.random() * 17, 3 + Math.random() * 10, Math.random() * 3, 0, 7); pg.fill(); }
     pg.strokeStyle = 'rgba(217,164,65,0.05)'; pg.lineWidth = 1.4;
     for (let i = 0; i < 7; i++) { pg.beginPath(); pg.arc(Math.random() * 256, Math.random() * 256, 12 + Math.random() * 30, Math.random() * 3, Math.random() * 2 + 1); pg.stroke(); }
     window._inkPat = pc;
   }
-  ctx.save(); ctx.globalAlpha = 0.55;
+  ctx.save(); ctx.globalAlpha = 0.32;
   const pat = ctx.createPattern(window._inkPat, 'repeat');
   ctx.translate(ox % 256, oy % 256); ctx.fillStyle = pat;
   ctx.fillRect(-256, -256, W + 512, H + 512); ctx.restore();
@@ -1002,9 +1002,10 @@ function render() {
   if (G.actives.yuelun) { const lv = G.actives.yuelun, n = 1 + Math.floor(lv / 2), R = (62 + lv * 6) * aArea(); ctx.font = '20px serif'; for (let i = 0; i < n; i++) { const a = (G.orbitA || 0) + i * Math.PI * 2 / n; ctx.fillText('🌙', G.px + Math.cos(a) * R + ox, G.py + Math.sin(a) * R + oy + 7); } }
   for (const e of G.enemies) {
     if (e.hitT > 0) ctx.globalAlpha = 0.55;
-    if (e.charmT > 0) { ctx.fillStyle = 'rgba(200,80,220,0.30)'; ctx.beginPath(); ctx.arc(e.x + ox, e.y + oy, e.r + 8, 0, 7); ctx.fill(); }
-    if (e.frostT > 0) { ctx.fillStyle = 'rgba(160,220,255,0.30)'; ctx.beginPath(); ctx.arc(e.x + ox, e.y + oy, e.r + 8, 0, 7); ctx.fill(); }
-    drawInkEnemy(e, ox, oy);
+    ctx.font = (e.boss ? 62 : e.r + 14) + 'px serif';
+    let emo = e.emo;
+    if (e.charmT > 0) emo = '💜'; else if (e.frostT > 0) emo = '❄️';
+    ctx.fillText(emo, e.x + ox, e.y + oy + (e.r + 8));
     ctx.globalAlpha = 1;
     ctx.font = '11px serif';
     let tags = '';
@@ -1020,15 +1021,8 @@ function render() {
   for (const p of G.parts) { ctx.fillStyle = p.color; ctx.globalAlpha = 1 - p.t / p.life; ctx.beginPath(); ctx.arc(p.x + ox, p.y + oy, p.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   const sd = stageDef();
   if (G.stage >= 1) { ctx.fillStyle = 'rgba(255,217,77,0.18)'; ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, sd.size + 16, 0, 7); ctx.fill(); }
-  const inkP = INK_IMG[G.beast];
-  if (inkP && inkP.complete && inkP.naturalWidth > 0) {
-    const ph = (sd.size * 3.1 + G.stage * 14), pw = ph * inkP.naturalWidth / inkP.naturalHeight;
-    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(G.px + ox, G.py + oy + sd.size * 0.9, sd.size * 0.95, sd.size * 0.34, 0, 0, 7); ctx.fill();
-    ctx.save();
-    if (G.face < 0) { ctx.translate(G.px + ox, G.py + oy); ctx.scale(-1, 1); ctx.drawImage(inkP, -pw / 2, -ph / 2, pw, ph); }
-    else ctx.drawImage(inkP, G.px + ox - pw / 2, G.py + oy - ph / 2, pw, ph);
-    ctx.restore();
-  } else if (false) {
+  const artImg = ART_IMG[G.beast];
+  if (artImg && artImg.complete && artImg.naturalWidth > 0) {
     const R = sd.size * 0.98, cxp = G.px + ox, cyp = G.py + oy;
     ctx.save();
     ctx.beginPath(); ctx.arc(cxp, cyp, R, 0, 7); ctx.clip();
