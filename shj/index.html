@@ -92,7 +92,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 <div class="overlay" id="startOv">
   <h1>大荒有兽</h1>
   <div class="sub">山海经异兽 · 渡劫幸存者</div>
-  <div class="sub">V3.31 · 剪影版 · 15分钟三段劫</div>
+  <div class="sub">V3.32 · 隐身修复+伤害数值版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div style="margin:6px 0 2px"><button class="bigbtn" id="btnAdStone" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdGuide" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdTrial" style="font-size:13px;padding:7px 13px"></button></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
@@ -1071,6 +1071,26 @@ function affectsHTML(p) { if (!p.id || p.id.indexOf('pas_') !== 0) return ''; co
   if (typeof A === 'string') { if (A === 'ALL' || A === 'ALLCD') { const os = Object.keys(G.actives); return '<div class="af">影响：<b>' + (A === 'ALL' ? '全部主动' : '全部主动（月轮除外）') + '</b>' + (os.length ? ' · 已学：' + os.map(nm).join('、') : ' · 尚未学主动') + '</div>'; } if (A === 'BASIC') return '<div class="af">影响：<b>普攻</b>（投射物数量）</div>'; return '<div class="af">影响：<span class="no">' + A.slice(2) + '</span></div>'; }
   if (A.cat) { const ids = Object.keys(ACT_TAGS).filter(id => ACT_TAGS[id][0] === A.cat).concat(A.extra || []); return '<div class="af">影响：<b>全部' + A.cat + '类</b>' + (A.extra && A.extra.length ? ' · ' + A.extra.map(nm).join('、') : '') + '<br>已学受益：' + (ids.filter(id => G.actives[id]).map(nm).join('、') || '无') + extra + '</div>'; }
   return '<div class="af">影响：' + A.map(id => G.actives[id] ? '<b>' + nm(id) + '</b>' : '<span class="no">' + nm(id) + '（未学）</span>').join(' · ') + extra + '</div>'; }
+function dmgText(id, lv) {
+  const dm = aDmgMul(), R = Math.round;
+  switch (id) {
+    case 'yujian': return '伤害 ' + R(14 * dm) + '/剑 · ' + lv + '剑齐发';
+    case 'jianqi': return '伤害 ' + R(17 * lv * dm * 0.55);
+    case 'huixuan': return '伤害 ' + R(15 * lv * dm * 0.5) + '/刃';
+    case 'dilie': return '范围伤害 ' + R(20 * lv * dm * 0.5);
+    case 'xuanfeng': return '范围伤害 ' + R(16 * lv * dm * 0.5);
+    case 'hanbing': return '范围伤害 ' + R(10 * lv * dm * 0.5);
+    case 'tianhuo': return '火场 ' + R(22 * dm) + '/秒 · ' + (lv + 1) + '处';
+    case 'duzhang': return '毒场 ' + R(13 * lv * dm * 0.4) + '/秒';
+    case 'luoxing': return '伤害 ' + R(30 * lv * dm * 0.5);
+    case 'liansuo': return '伤害 ' + R(16 * dm * (1 + lv * 0.25)) + '/跳 · 连锁' + (2 + lv);
+    case 'thunder': return G.fusedThunder ? '伤害 ' + R(30 * lv * dm * 0.4) + '/跳 · 连锁5' : '伤害 ' + R(34 * lv * dm * 0.45);
+    case 'yuelun': return '伤害 ' + R(11 * lv * dm * 0.4) + '/击 · ' + (1 + Math.floor(lv / 2)) + '轮绕身';
+    case 'wuse': return '全屏伤害 ' + R(85 * dm);
+  }
+  return '';
+}
+function ultMulNow() { return (1 + G.stage * 0.5) * (1 + (G.attr.int - 10) * 0.04) * (store.unlocks.includes('fantian') ? 1.6 : 1); }
 function gainText(p) { const kid = (p.id || '').replace(/^(act_|pas_)/, ''); if (p.evo) return '形态进化：外形、招牌与大招特效强化，生命+30'; if (p.fusion) return '融合：技能形态质变'; if (p.id === 'basic') return '每级：普攻伤害提升'; if (p.id === 'sig') return '每级：招牌技伤害/数量提升'; const GAINS = { yujian: '+1柄飞剑', dilie: '伤害与范围提升', jianqi: '伤害提升', yuelun: '伤害提升，每2级+1枚月轮', xuanfeng: '伤害与范围提升', hanbing: '伤害与范围提升', tianhuo: '+1片火雨', duzhang: '范围、时长与毒伤提升', luoxing: '伤害提升', huixuan: '伤害提升', liansuo: '+1段跳跃', thunder: '伤害提升', wuse: '全屏伤害' }; if (kid in GAINS) return '每级：' + GAINS[kid]; if (p.id.indexOf('pas_') === 0 && p.max) return '可叠 ' + p.max + ' 级'; return ''; }
 function drawCards() {
   const box = $('lvCards'); box.innerHTML = '';
@@ -1082,7 +1102,7 @@ function drawCards() {
   curCards.forEach(p => {
     const d = document.createElement('div');
     d.className = 'card' + (p.gold ? ' evo' : '') + (p.name.indexOf('Lv.') >= 0 ? ' up' : '');
-    d.innerHTML = '<div class="emo">' + iconFor(p) + '</div><div class="nm">' + p.name + catChip(p) + '</div><div class="ds">' + p.desc + '</div>' + (gainText(p) ? '<div class="gn">' + gainText(p) + '</div>' : '') + affectsHTML(p);
+    d.innerHTML = '<div class="emo">' + iconFor(p) + '</div><div class="nm">' + p.name + catChip(p) + '</div><div class="ds">' + p.desc + '</div>' + (gainText(p) ? '<div class="gn">' + gainText(p) + '</div>' : '') + (p.id && p.id.indexOf('act_') === 0 ? '<div style="color:#ffb3a0;font-size:11px;margin-top:2px">' + dmgText(p.id.slice(4), (G.actives[p.id.slice(4)] || 0) + 1) + '</div>' : '') + affectsHTML(p);
     d.onclick = () => { applyCard(p); refreshSkillBar(); $('lvOv').classList.add('hidden'); G.paused = false; };
     box.appendChild(d);
   });
@@ -1323,9 +1343,9 @@ let tipTimer = 0;
 function tagHTML(tags) { return (tags || []).map((t, i) => '<span class="tg" style="border-color:' + (i === 0 ? CAT_COLOR[t] : ELE_COLOR[t]) + ';color:' + (i === 0 ? CAT_COLOR[t] : ELE_COLOR[t]) + '">' + t + '</span>').join(' '); }
 function showSkillTip(kind, id) { const sd = BEASTS[G.beast]; let name = '', lv = '', tags = [], desc = '', extra = '';
   if (kind === 'basic') { name = sd.atkName + '（普攻）'; lv = 'Lv.' + (G.basicLv + 1); tags = BEAST_TAGS[G.beast].basic; desc = sd.passive; }
-  else if (kind === 'sig') { name = sd.sigName + '（招牌技）'; lv = 'Lv.' + (G.sigLv + 1); tags = BEAST_TAGS[G.beast].sig; desc = '自动释放 · 每级伤害/数量提升 · 进化强化特效'; }
-  else if (kind === 'ult') { name = sd.ultName + '（大招）'; tags = BEAST_TAGS[G.beast].ult; desc = '击杀攒能量，满后点大招按钮释放 · 进化强化特效'; }
-  else if (kind === 'act') { const d = GACT[id]; if (!d) return; name = d.name; lv = 'Lv.' + G.actives[id]; tags = ACT_TAGS[id] || []; desc = d.desc; const gt = gainText({ id: 'act_' + id }); if (gt) extra = '<div class="af">' + gt + '</div>'; }
+  else if (kind === 'sig') { name = sd.sigName + '（招牌技）'; lv = 'Lv.' + (G.sigLv + 1); tags = BEAST_TAGS[G.beast].sig; desc = '自动释放 · 每级伤害/数量提升 · 进化强化特效'; if (G.beast === 'zheng') extra = '<div style="color:#ffb3a0;margin-top:2px">扑杀伤害 ' + Math.round(40 * aDmgMul() * (1 + (G.sigLv - 1) * 0.5)) + ' + 流血</div>'; }
+  else if (kind === 'ult') { name = sd.ultName + '（大招）'; tags = BEAST_TAGS[G.beast].ult; desc = '击杀攒能量，满后点大招按钮释放 · 进化强化特效'; if (G.beast === 'zheng') extra = '<div style="color:#ffb3a0;margin-top:2px">冲击波伤害 ' + Math.round(135 * ultMulNow()) + '</div>'; else if (G.beast === 'fox') extra = '<div style="color:#ffb3a0;margin-top:2px">狐火伤害 ' + Math.round(80 * ultMulNow()) + '/团</div>'; }
+  else if (kind === 'act') { const d = GACT[id]; if (!d) return; name = d.name; lv = 'Lv.' + G.actives[id]; tags = ACT_TAGS[id] || []; desc = d.desc; const gt = gainText({ id: 'act_' + id }); if (gt) extra = '<div class="af">' + gt + '</div>'; const dt3 = dmgText(id, G.actives[id]); if (dt3) extra += '<div style="color:#ffb3a0;margin-top:2px">' + dt3 + '</div>'; }
   else if (kind === 'pas') { const d = PASS[id] || (TALENTS[G.beast] || []).find(t => t.id === id) || {}; name = d.name || id; lv = 'Lv.' + G.passes[id]; tags = [PAS_CAT[id] || (id.indexOf('t_') === 0 ? '专属' : '增幅')]; desc = d.desc || ''; extra = affectsHTML({ id: 'pas_' + id }); }
   skillTip.innerHTML = '<div class="tnm">' + name + ' <span class="tlv">' + lv + '</span></div><div>' + tagHTML(tags) + '</div><div class="tds">' + desc + '</div>' + extra;
   skillTip.style.display = 'block'; clearTimeout(tipTimer); tipTimer = setTimeout(() => { skillTip.style.display = 'none'; }, 4200); }
@@ -1488,7 +1508,7 @@ function render() {
   if (G.wings > 0) { const wk = G.wings / 0.5; ctx.strokeStyle = 'rgba(160,225,255,' + (wk * 0.8) + ')'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 130 * (1.6 - wk * 0.6), Math.PI * 0.95, Math.PI * 1.75); ctx.stroke(); ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 130 * (1.6 - wk * 0.6), Math.PI * 1.25, Math.PI * 2.05); ctx.stroke(); }
   if (G.beast === 'xuangui' && (G.invulnT || 0) > 0) { ctx.strokeStyle = 'rgba(150,220,160,0.75)'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 56, 0, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(150,220,160,0.4)'; ctx.lineWidth = 1.6; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4; ctx.beginPath(); ctx.arc(G.px + ox + Math.cos(a) * 30, G.py + oy + Math.sin(a) * 30, 17, 0, 7); ctx.stroke(); } }
   if (G.hasteT > 0) { const ta = performance.now() / 300; ctx.strokeStyle = 'rgba(255,217,77,0.5)'; ctx.lineWidth = 3; for (let i = 0; i < 2 + G.stage; i++) { ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 34 + i * 7, ta + i * 2.1, ta + i * 2.1 + 1.5); ctx.stroke(); } }
-  if ((G.hurtFx || 0) > 0 || (G.hp < G.maxhp * 0.25 && !G.over)) { const ha = (G.hurtFx || 0) > 0 ? G.hurtFx * 0.5 : 0.10 + 0.06 * Math.sin(G.t * 6); const vg = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.36, VW / 2, VH / 2, Math.max(VW, VH) * 0.72); vg.addColorStop(0, 'rgba(200,30,20,0)'); vg.addColorStop(1, 'rgba(200,30,20,' + Math.min(0.5, ha).toFixed(3) + ')'); ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH); }
+  if ((G.hurtFx || 0) > 0 || (G.hp < G.maxhp * 0.25 && !G.over)) { const ha = (G.hurtFx || 0) > 0 ? G.hurtFx * 0.5 : 0.10 + 0.06 * Math.sin(G.t * 6); const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.36, W / 2, H / 2, Math.max(W, H) * 0.72); vg.addColorStop(0, 'rgba(200,30,20,0)'); vg.addColorStop(1, 'rgba(200,30,20,' + Math.min(0.5, ha).toFixed(3) + ')'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
   if (G.flash > 0) { const fg = ctx.createRadialGradient(G.px + ox, G.py + oy, 10, G.px + ox, G.py + oy, 300); fg.addColorStop(0, 'rgba(' + (G.flashRgb || '255,230,150') + ',' + (G.flash * 1.1) + ')'); fg.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = fg; ctx.fillRect(G.px + ox - 300, G.py + oy - 300, 600, 600); }
   const sd = stageDef();
   if (G.stage >= 1) {
