@@ -99,7 +99,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 <div class="overlay" id="startOv">
   <h1>大荒有兽</h1>
   <div class="sub">山海经异兽 · 渡劫幸存者</div>
-  <div class="sub">V3.41 · 进化专属升级版 · 15分钟三段劫</div>
+  <div class="sub">V3.42 · 小地图版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div style="margin:6px 0 2px"><button class="bigbtn" id="btnAdStone" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdGuide" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdTrial" style="font-size:13px;padding:7px 13px"></button></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
@@ -1594,6 +1594,24 @@ function render() {
   ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(G.px - 24 + ox, G.py - sd.size - 16 + oy, 48, 6);
   ctx.fillStyle = '#e86a4e'; ctx.fillRect(G.px - 24 + ox, G.py - sd.size - 16 + oy, 48 * clamp(G.hp / G.maxhp, 0, 1), 6);
   for (const f of G.floats) { const big = f.txt.indexOf('暴击') === 0; const pop = f.t < 0.1 ? 0.7 + f.t * 3 : 1; ctx.font = '700 ' + Math.round(12 * (big ? 1.45 : 1) * pop) + 'px sans-serif'; ctx.globalAlpha = 1 - f.t / 1.1; ctx.fillStyle = f.color; ctx.fillText(f.txt, f.x + ox, f.y + oy); ctx.globalAlpha = 1; }
+  { const mw = 118, mx = W - mw - 10, my = 70, sc = mw / WORLD;
+    ctx.save(); ctx.globalAlpha = 0.88; ctx.fillStyle = 'rgba(10,12,20,0.72)'; ctx.beginPath(); ctx.roundRect(mx, my, mw, mw, 10); ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(242,231,201,0.35)'; ctx.lineWidth = 1; ctx.stroke();
+    const dot = (x, y, c, r) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(mx + x * sc, my + y * sc, r, 0, 7); ctx.fill(); };
+    if (G.pts) { const P2 = G.pts;
+      ctx.globalAlpha = 0.30; dot(P2.miasma.x, P2.miasma.y, '#b06ae0', Math.max(3, P2.miasma.r * sc)); for (const g of P2.grass) dot(g.x, g.y, '#7ac74f', Math.max(2.5, g.r * sc)); ctx.globalAlpha = 1;
+      for (const sp of P2.springs) dot(sp.x, sp.y, '#6be3ff', 2.6);
+      for (const v of P2.veins) if (v.cd <= 0) dot(v.x, v.y, '#ffd94d', 2.6);
+      dot(P2.altar.x, P2.altar.y, '#c9a0ff', 3);
+      for (const c of P2.chests) if (!c.opened) dot(c.x, c.y, '#ff9a3d', 2.6);
+      for (const st of P2.steles) dot(st.x, st.y, '#f2e7c9', 2.2);
+      dot(P2.portalA.x, P2.portalA.y, '#7ab8ff', 2.8); dot(P2.portalB.x, P2.portalB.y, '#7ab8ff', 2.8);
+    }
+    if (G.relicDrops) for (const d of G.relicDrops) dot(d.x, d.y, '#ffffff', 1.9);
+    if (G.cage && !G.cage.done) dot(G.cage.x, G.cage.y, '#ff6a8a', 3 + Math.sin(G.t * 6) * 0.8);
+    for (const e of G.enemies) if (e.boss && !e.dead) dot(e.x, e.y, '#ff4040', 3.4);
+    ctx.strokeStyle = 'rgba(255,255,255,0.38)'; ctx.strokeRect(mx + (G.px - W / 2) * sc, my + (G.py - H / 2) * sc, W * sc, H * sc);
+    dot(G.px, G.py, '#ffffff', 3.1); dot(G.px, G.py, '#ffd94d', 2);
+    ctx.restore(); }
 }
 function cdUpdate() {
   const bar = $('skillBar'); if (!bar || !G) return;
