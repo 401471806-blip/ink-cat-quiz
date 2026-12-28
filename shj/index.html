@@ -81,7 +81,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 
 <div class="overlay" id="startOv">
   <h1>山海经幸存者</h1>
-  <div class="sub">V3.6 · 精灵律动版 · 15分钟三段劫</div>
+  <div class="sub">V3.6.1 · 飞扑顺滑版 · 15分钟三段劫</div>
   <div class="wallet">💠 灵石 <span id="walletTxt">0</span></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
   <div class="beastrow" id="beastRow"></div>
@@ -572,10 +572,10 @@ function sigTick(dt) {
     const tgt = strongestEnemy(G.px, G.py, 460);
     if (!tgt) { G.sigCd = 0.5; return; }
     G.sigCd = 6 * aCdMul();
-    G.px = clamp(tgt.x - (tgt.x - G.px) * 0.1, 26, WORLD - 26); G.py = clamp(tgt.y - (tgt.y - G.py) * 0.1, 26, WORLD - 26);
-    hitEnemy(tgt, 40 * aDmgMul() * (1 + (lv - 1) * 0.5), { status: 'bleed' });
-    if (tgt.bleeds && tgt.bleeds.length < 5) tgt.bleeds.push({ t: 4, dps: 8 * aDmgMul() });
-    floatText(G.px, G.py - 40, '🐆 扑杀！', '#ffb3a0');
+    if (!G.pounce) {
+      G.pounce = { sx: G.px, sy: G.py, tx: clamp(tgt.x - (tgt.x - G.px) * 0.1, 26, WORLD - 26), ty: clamp(tgt.y - (tgt.y - G.py) * 0.1, 26, WORLD - 26), t: 0, dur: 0.26, tgt, dmg: 40 * aDmgMul() * (1 + (lv - 1) * 0.5), bdps: 8 * aDmgMul() };
+      G.face = tgt.x < G.px ? -1 : 1;
+    }
   } else if (G.beast === 'bifang') {
     const tgt = nearestEnemy(G.px, G.py, 430);
     if (!tgt) { G.sigCd = 0.5; return; }
@@ -843,6 +843,23 @@ function spawnTick(dt) {
 function update(dt) {
   G.t += dt;
   if (G.t >= 900) { endGame(true); return; }
+  if (G.pounce) {
+    const P = G.pounce; P.t += dt / P.dur;
+    const k = Math.min(1, P.t), ez = 1 - (1 - k) * (1 - k);
+    G.px = P.sx + (P.tx - P.sx) * ez;
+    G.py = P.sy + (P.ty - P.sy) * ez;
+    G.airH = Math.sin(k * Math.PI) * 30;
+    G.hurtCd = Math.max(G.hurtCd || 0, 0.05);
+    if (k >= 1) {
+      G.pounce = null; G.airH = 0;
+      const t2 = P.tgt;
+      if (t2 && t2.hp > 0) {
+        hitEnemy(t2, P.dmg, { status: 'bleed' });
+        if (t2.bleeds && t2.bleeds.length < 5) t2.bleeds.push({ t: 4, dps: P.bdps });
+        floatText(G.px, G.py - 40, '🐆 扑杀！', '#ffb3a0');
+      }
+    }
+  }
   let mx = joyVec.x, my = joyVec.y;
   if (keysDown['a'] || keysDown['arrowleft']) mx -= 1;
   if (keysDown['d'] || keysDown['arrowright']) mx += 1;
@@ -854,8 +871,10 @@ function update(dt) {
   if (ml > 0.12) {
     if (mx > 0.1) G.face = 1; else if (mx < -0.1) G.face = -1;
     mx /= Math.max(1, ml); my /= Math.max(1, ml);
-    G.px = clamp(G.px + mx * spd * dt, 26, WORLD - 26);
-    G.py = clamp(G.py + my * spd * dt, 26, WORLD - 26);
+    if (!G.pounce) {
+      G.px = clamp(G.px + mx * spd * dt, 26, WORLD - 26);
+      G.py = clamp(G.py + my * spd * dt, 26, WORLD - 26);
+    }
     if (G.beast === 'bifang') { G.trails.push({ x: G.px, y: G.py, t: 0, life: 2.6 * aDurMul(), r: (G.fused ? 40 : 26 + G.stage * 8) * aArea() }); if (G.trails.length > 90) G.trails.shift(); }
   }
   G.hp = Math.min(G.maxhp, G.hp + Math.max(0, (G.attr.con - 10) * 0.06) * dt);
@@ -1052,7 +1071,7 @@ function render() {
   if (sprI && sprI.complete && sprI.naturalWidth > 0) {
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(G.px + ox, G.py + oy + sd.size * 0.85, sd.size * 0.9, sd.size * 0.3, 0, 0, 7); ctx.fill();
     const pPh = G.t * 11;
-    drawSprImg(sprI, G.px + ox, G.py + oy, sd.size * 2.9 + G.stage * 12, G.face < 0, {
+    drawSprImg(sprI, G.px + ox, G.py + oy - (G.airH || 0), sd.size * 2.9 + G.stage * 12, G.face < 0, {
       bob: G.moving ? Math.abs(Math.sin(pPh)) * -3.2 : Math.sin(G.t * 2.2) * 1.1,
       rot: G.moving ? Math.sin(pPh) * 0.045 : 0,
       sc: 1 + (G.atkPulse > 0 ? 0.16 * (G.atkPulse / 0.16) : 0)
