@@ -81,7 +81,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 
 <div class="overlay" id="startOv">
   <h1>山海经幸存者</h1>
-  <div class="sub">V3.7.2 · 兜底清除版 · 15分钟三段劫</div>
+  <div class="sub">V3.7.3 · 光圈调淡版 · 15分钟三段劫</div>
   <div class="wallet">💠 灵石 <span id="walletTxt">0</span></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
   <div class="beastrow" id="beastRow"></div>
@@ -1078,7 +1078,11 @@ function render() {
   for (const p of G.eprojs) ctx.fillText('🗡️', p.x + ox, p.y + oy + 5);
   for (const p of G.parts) { ctx.fillStyle = p.color; ctx.globalAlpha = 1 - p.t / p.life; ctx.beginPath(); ctx.arc(p.x + ox, p.y + oy, p.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   const sd = stageDef();
-  if (G.stage >= 1) { ctx.fillStyle = 'rgba(255,217,77,0.18)'; ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, sd.size + 16, 0, 7); ctx.fill(); }
+  if (G.stage >= 1) {
+    const ga = G.stage === 2 ? 0.13 : 0.09;
+    ctx.fillStyle = 'rgba(255,217,77,' + ga + ')'; ctx.beginPath(); ctx.ellipse(G.px + ox, G.py + oy + sd.size * 0.8, sd.size * 1.15, sd.size * 0.42, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,217,77,' + (ga + 0.13) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(G.px + ox, G.py + oy + sd.size * 0.8, sd.size * 1.15, sd.size * 0.42, 0, 0, 7); ctx.stroke();
+  }
   const sprI = SPRT_IMG[G.beast + (G.stage > 0 ? G.stage : '')] || SPRT_IMG[G.beast];
   let sprDrawn = false;
   if (sprI && sprI.complete && sprI.naturalWidth > 0) {
