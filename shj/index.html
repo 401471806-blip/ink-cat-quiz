@@ -99,7 +99,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 <div class="overlay" id="startOv">
   <h1>大荒有兽</h1>
   <div class="sub">山海经异兽 · 渡劫幸存者</div>
-  <div class="sub">V3.40 · 狰爪击与飞扑重做版 · 15分钟三段劫</div>
+  <div class="sub">V3.41 · 进化专属升级版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div style="margin:6px 0 2px"><button class="bigbtn" id="btnAdStone" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdGuide" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdTrial" style="font-size:13px;padding:7px 13px"></button></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
@@ -775,7 +775,7 @@ function sigTick(dt) {
     if (!tgt) { G.sigCd = 0.5; return; }
     G.sigCd = 6 * aCdMul();
     if (!G.pounce) {
-      G.pounce = { sx: G.px, sy: G.py, tx: clamp(G.px + (tgt.x - G.px) * 0.72, 26, WORLD - 26), ty: clamp(G.py + (tgt.y - G.py) * 0.72, 26, WORLD - 26), t: 0, dur: 0.22, tgt, dmg: 40 * aDmgMul() * (1 + (lv - 1) * 0.5), bdps: 8 * aDmgMul() };
+      G.pounce = { sx: G.px, sy: G.py, tx: clamp(G.px + (tgt.x - G.px) * 0.72, 26, WORLD - 26), ty: clamp(G.py + (tgt.y - G.py) * 0.72, 26, WORLD - 26), t: 0, dur: 0.22, tgt, st: G.stage, dmg: 40 * aDmgMul() * (1 + (lv - 1) * 0.5), bdps: 8 * aDmgMul() };
       G.face = tgt.x < G.px ? -1 : 1;
     }
   } else if (G.beast === 'bifang') {
@@ -868,7 +868,7 @@ function ultSpectacle() {
   G.pillars.push({ x: G.px, y: G.py, t: 0.55, life: 0.55, col: col, w: 95 });
   addRing(G.px, G.py, 215, col); addRing(G.px, G.py, 120, '#ffffff'); addCrack(G.px, G.py, 135); burstParts(G.px, G.py, col, 26);
   if (G.beast === 'baize') { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.4; addBolt(G.px, G.py - 12, G.px + Math.cos(a) * 195, G.py + Math.sin(a) * 195, '#aee6ff'); } }
-  else if (G.beast === 'zheng') { const t = nearestEnemy(G.px, G.py, 420); const fa = t ? Math.atan2(t.y - G.py, t.x - G.px) : 0; for (let i = -1; i <= 1; i++) { const a = fa + i * 0.42; G.decals.push({ x: G.px + Math.cos(a) * 120, y: G.py + Math.sin(a) * 120, fx: 'fx-rift', r: 105, ang: a, t: 0, life: 1.2 }); } }
+  else if (G.beast === 'zheng') { const t = nearestEnemy(G.px, G.py, 420); const fa = t ? Math.atan2(t.y - G.py, t.x - G.px) : 0; for (let i = -1; i <= 1; i++) { const a = fa + i * 0.42; G.decals.push({ x: G.px + Math.cos(a) * 120, y: G.py + Math.sin(a) * 120, fx: 'fx-rift', r: 105 + (G.stage || 0) * 26, ang: a, t: 0, life: 1.2 }); } }
   else if (G.beast === 'bifang') { for (let i = 0; i < 14; i++) G.parts.push({ x: G.px + rand(-190, 190), y: G.py - rand(60, 190), vx: 0, vy: rand(120, 210), t: 0, life: rand(0.4, 0.7), color: i % 2 ? '#ff8a3d' : '#ffc46b', r: rand(2.5, 4.5) }); }
   else if (G.beast === 'qilin') { for (const e of G.enemies.filter(e => !e.dead).slice(0, 5)) G.pillars.push({ x: e.x, y: e.y, t: 0.45, life: 0.45, col: '#ffe97a', w: 42 }); }
   else if (G.beast === 'taotie') { addRing(G.px, G.py, 250, '#8a5adf'); for (let i = 0; i < 16; i++) { const a = rand(0, 6.28); G.parts.push({ x: G.px + Math.cos(a) * 210, y: G.py + Math.sin(a) * 210, vx: -Math.cos(a) * 260, vy: -Math.sin(a) * 260, t: 0, life: 0.7, color: '#c9a0ff', r: rand(2.5, 4) }); } }
@@ -1189,9 +1189,9 @@ function update(dt) {
     const k = Math.min(1, P.t), ez = 1 - (1 - k) * (1 - k);
     G.px = P.sx + (P.tx - P.sx) * ez;
     G.py = P.sy + (P.ty - P.sy) * ez;
-    G.airH = Math.sin(k * Math.PI) * 30;
+    G.airH = Math.sin(k * Math.PI) * (30 + (P.st || 0) * 9);
     G.ghostT = (G.ghostT || 0) - dt;
-    if (G.ghostT <= 0) { G.ghostT = 0.035; (G.ghosts = G.ghosts || []).push({ x: G.px, y: G.py, air: G.airH, face: G.face, t: 0 }); }
+    if (G.ghostT <= 0) { G.ghostT = (P.st >= 2 ? 0.024 : 0.035); (G.ghosts = G.ghosts || []).push({ x: G.px, y: G.py, air: G.airH, face: G.face, t: 0 }); }
     G.hurtCd = Math.max(G.hurtCd || 0, 0.05);
     if (k >= 1) {
       G.pounce = null; G.airH = 0; G.invulnT = Math.max(G.invulnT || 0, 0.35);
@@ -1199,7 +1199,10 @@ function update(dt) {
       if (t2 && t2.hp > 0) {
         hitEnemy(t2, P.dmg, { status: 'bleed' });
         if (t2.bleeds && t2.bleeds.length < 5) t2.bleeds.push({ t: 4, dps: P.bdps });
-        floatText(G.px, G.py - 40, '扑杀！', '#ffb3a0'); for (let di = 0; di < 10; di++) { const da2 = rand(0, 6.28); G.parts.push({ x: G.px, y: G.py + 16, vx: Math.cos(da2) * rand(40, 115), vy: Math.sin(da2) * rand(12, 38), t: 0, life: rand(0.25, 0.45), color: '#d8c9a3', r: rand(2, 4) }); } G.slashes.push({ x: t2.x, y: t2.y - 4, ang: Math.atan2(t2.y - G.py, t2.x - G.px), t: 0.16, col: '#ffe9b0' });
+        floatText(G.px, G.py - 40, '扑杀！', '#ffb3a0'); for (let di = 0; di < 10; di++) { const da2 = rand(0, 6.28); G.parts.push({ x: G.px, y: G.py + 16, vx: Math.cos(da2) * rand(40, 115), vy: Math.sin(da2) * rand(12, 38), t: 0, life: rand(0.25, 0.45), color: '#d8c9a3', r: rand(2, 4) }); } const la = Math.atan2(t2.y - G.py, t2.x - G.px);
+        G.slashes.push({ x: t2.x, y: t2.y - 4, ang: la, t: 0.16, col: '#ffe9b0' });
+        if ((P.st || 0) >= 1) { for (const lo of [-0.45, 0.45]) G.slashes.push({ x: t2.x, y: t2.y - 4, ang: la + lo, t: 0.16, col: '#ffe9b0' }); const aoe = P.st >= 2 ? 110 : 80; for (const e of [...G.enemies]) if (!e.dead && e !== t2 && dist2(e, t2) < aoe * aoe) hitEnemy(e, P.dmg * 0.6, { status: 'bleed', melee: true }); }
+        if ((P.st || 0) >= 2) G.decals.push({ x: G.px, y: G.py + 10, fx: 'fx-rift', r: 82, ang: la, t: 0, life: 1.1 });
       }
     }
   }
@@ -1547,7 +1550,7 @@ function render() {
   ctx.globalCompositeOperation = 'lighter';
   for (const p of G.parts) { ctx.fillStyle = p.color; ctx.globalAlpha = 1 - p.t / p.life; ctx.beginPath(); ctx.arc(p.x + ox, p.y + oy, p.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.globalCompositeOperation = 'source-over';
-  for (const sl of G.slashes) { ctx.save(); ctx.translate(sl.x + ox - Math.cos(sl.ang) * 8, sl.y + oy - Math.sin(sl.ang) * 8); ctx.rotate(sl.ang + (0.16 - sl.t) * 2.2); const sa = (sl.t / 0.16); ctx.globalAlpha = sa * 0.95; for (let ci = -1; ci <= 1; ci++) { const yy = ci * 12, ln = 54 - Math.abs(ci) * 11; ctx.fillStyle = sl.col; ctx.beginPath(); ctx.moveTo(-ln / 2, yy); ctx.quadraticCurveTo(0, yy + 10, ln / 2, yy - 2); ctx.quadraticCurveTo(0, yy + 3.5, -ln / 2, yy); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.moveTo(-ln / 2 + 5, yy + 0.5); ctx.quadraticCurveTo(0, yy + 7.5, ln / 2 - 5, yy - 1.5); ctx.quadraticCurveTo(0, yy + 3, -ln / 2 + 5, yy + 0.5); ctx.fill(); } ctx.restore(); }
+  for (const sl of G.slashes) { ctx.save(); ctx.translate(sl.x + ox - Math.cos(sl.ang) * 8, sl.y + oy - Math.sin(sl.ang) * 8); ctx.rotate(sl.ang + (0.16 - sl.t) * 2.2); const sa = (sl.t / 0.16); ctx.globalAlpha = sa * 0.95; for (let ci = -1; ci <= 1; ci++) { const yy = ci * 12, ln = (54 - Math.abs(ci) * 11) * (1 + (G.stage || 0) * 0.18); ctx.fillStyle = sl.col; ctx.beginPath(); ctx.moveTo(-ln / 2, yy); ctx.quadraticCurveTo(0, yy + 10, ln / 2, yy - 2); ctx.quadraticCurveTo(0, yy + 3.5, -ln / 2, yy); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.moveTo(-ln / 2 + 5, yy + 0.5); ctx.quadraticCurveTo(0, yy + 7.5, ln / 2 - 5, yy - 1.5); ctx.quadraticCurveTo(0, yy + 3, -ln / 2 + 5, yy + 0.5); ctx.fill(); } if ((G.stage || 0) >= 2) { const ln2 = 40; ctx.fillStyle = sl.col; ctx.beginPath(); ctx.moveTo(-ln2 / 2, -19); ctx.quadraticCurveTo(0, -19 + 8, ln2 / 2, -21); ctx.quadraticCurveTo(0, -19 + 3, -ln2 / 2, -19); ctx.fill(); ctx.beginPath(); ctx.moveTo(-ln2 / 2, 19); ctx.quadraticCurveTo(0, 19 + 8, ln2 / 2, 17); ctx.quadraticCurveTo(0, 19 + 3, -ln2 / 2, 19); ctx.fill(); } ctx.restore(); }
   ctx.globalAlpha = 1;
   for (const r of G.rings) { const k = r.t / r.life; ctx.strokeStyle = r.c; ctx.globalAlpha = (1 - k) * 0.85; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(r.x + ox, r.y + oy, r.r * (0.3 + 0.7 * k), 0, 7); ctx.stroke(); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(r.x + ox, r.y + oy, r.r * (0.3 + 0.7 * k) * 0.72, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   for (const b of G.bolts) { const k = 1 - b.t / b.life; ctx.strokeStyle = b.c; ctx.globalAlpha = k; ctx.lineWidth = 2.4; ctx.beginPath(); b.pts.forEach((pt, i) => { if (i === 0) ctx.moveTo(pt.x + ox, pt.y + oy); else ctx.lineTo(pt.x + ox, pt.y + oy); }); ctx.stroke(); ctx.lineWidth = 1; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.globalAlpha = 1; }
