@@ -99,7 +99,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 <div class="overlay" id="startOv">
   <h1>大荒有兽</h1>
   <div class="sub">山海经异兽 · 渡劫幸存者</div>
-  <div class="sub">V3.42 · 小地图版 · 15分钟三段劫</div>
+  <div class="sub">V3.43 · 灵石结算修复版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div style="margin:6px 0 2px"><button class="bigbtn" id="btnAdStone" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdGuide" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdTrial" style="font-size:13px;padding:7px 13px"></button></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
@@ -652,7 +652,7 @@ function killEnemy(e) {
   if (e.burnT > 0 && !e.boomDone && !e.dead) { e.boomDone = true; addRing(e.x, e.y, 58, '#ff8a3d'); burstParts(e.x, e.y, '#ff8a3d', 8); for (const o of [...G.enemies]) if (o !== e && !o.dead && dist2(e, o) < 58 * 58) hitEnemy(o, 16 * aDmgMul(), { crit: false }); }
   if (e.dead) return;
   e.dead = true; G.kills++; G.st.kills++; if (playerInMiasma()) G.st.miasmaKills++;
-  if (e.elite && !e.boss) { burstParts(e.x, e.y - 8, '#ffd94d', 14); addRing(e.x, e.y, 74, '#ffd94d'); }
+  if (e.elite && !e.boss) { burstParts(e.x, e.y - 8, '#ffd94d', 14); addRing(e.x, e.y, 74, '#ffd94d'); G.stones += stoneGain(15); floatText(e.x, e.y - 26, '精英 +15灵石', '#ffd94d'); }
   G.ult = clamp(G.ult + (e.elite ? 12 : (e.boss ? 60 : 2.0)), 0, 100);
   if (e.charmT > 0 && (G.passes.t_kuilei || 0) > 0) G.ult = clamp(G.ult + 4 * (G.passes.t_kuilei || 0), 0, 100);
   if (e.burnT > 0 && (G.passes.t_manyan || 0) > 0) { const n = nearestEnemy(e.x, e.y, 130); if (n && n !== e) { n.burnT = 2.5; n.burnDps = e.burnDps; } }
@@ -661,7 +661,7 @@ function killEnemy(e) {
   if (e.elite && !e.boss && G.keysDropped < 3) { G.keysDropped++; G.gems.push({ x: e.x, y: e.y, v: 0, key: true }); }
   if (e.devT > 0) { const heal = 2 + (G.passes.t_tanlan || 0); G.hp = Math.min(G.maxhp, G.hp + heal); floatText(e.x, e.y - 14, '吞噬 +' + heal, '#9be15d'); }
   if (e.luckT > 0) { G.stones += stoneGain(2); floatText(e.x, e.y - 14, '祥瑞 +2灵石', '#ffe97a'); }
-  if (G.beast === 'qilin') { G.killTick = (G.killTick || 0) + 1; if (G.killTick % 8 === 0) G.stones += stoneGain(1); }
+  G.killTick = (G.killTick || 0) + 1; if (G.killTick % 8 === 0) G.stones += stoneGain(G.beast === 'qilin' ? 3 : 2);
   if (e.boss) onBossDown(e);
   for (let i = 0; i < 7; i++) G.parts.push({ x: e.x, y: e.y, vx: rand(-80,80), vy: rand(-80,80), t: 0, life: 0.45, color: i % 3 === 0 ? '#d9a441' : '#23262f', r: rand(2,5) });
 }
@@ -1785,6 +1785,7 @@ $('btnRevive').addEventListener('click', () => {
   banner('复活！', 1200);
 });
 $('btnAgain').addEventListener('click', () => {
+  if (G && G.over) settle(false);
   $('endOv').classList.add('hidden'); $('startOv').classList.remove('hidden');
   G = null; renderStart();
 });
