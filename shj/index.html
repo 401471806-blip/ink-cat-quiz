@@ -40,6 +40,13 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 .beastcard .emo { font-size:38px; }
 .beastcard .nm { font-size:15px; font-weight:700; margin:3px 0; }
 .beastcard .ds { font-size:11px; color:#bdb28c; line-height:1.5; }
+.beastcard.lock { opacity:.62; }
+.beastcard.lock img { filter:grayscale(.8); }
+#achvBox { text-align:left; max-height:168px; overflow-y:auto; margin:2px auto; max-width:430px; }
+.achvrow { display:flex; justify-content:space-between; gap:8px; font-size:11.5px; padding:3px 2px; border-bottom:1px solid rgba(242,231,201,.08); color:#cfc39d; }
+.achvrow.done { color:#8fce7a; }
+.achvrow .aprog { color:#8d8266; text-align:right; }
+.achvrow.done .aprog { color:#6d9a5f; }
 .maprow { display:flex; gap:8px; margin:4px 0 8px; flex-wrap:wrap; justify-content:center; }
 .mapchip { padding:7px 16px; border-radius:16px; border:1px solid rgba(242,231,201,.35); background:rgba(255,255,255,.06); font-size:13px; }
 .mapchip.sel { border-color:#ffd94d; color:#ffd94d; }
@@ -81,7 +88,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 
 <div class="overlay" id="startOv">
   <h1>山海经幸存者</h1>
-  <div class="sub">V3.10 · 八兽全员版 · 15分钟三段劫</div>
+  <div class="sub">V3.11 · 解锁成就版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
   <div class="beastrow" id="beastRow"></div>
@@ -92,6 +99,9 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
   <div class="shoprow" id="shopRow"></div>
   <div class="sub" style="margin:10px 0 2px">山海图鉴</div>
   <div class="dexrow" id="dexRow"></div>
+  <div class="sub" style="margin:10px 0 2px">成就</div>
+  <div class="small" id="achvMsg" style="color:#ffd94d"></div>
+  <div id="achvBox"></div>
   <div class="small">操作：拖动摇杆 / WASD · 大招按钮或空格<br>灵脉、灵泉、草丛、祭坛、宝箱、瘴气、石碑、传送阵，靠近点绿色按钮互动</div>
 </div>
 
@@ -128,7 +138,12 @@ const store = {
   get unlocks() { try { return JSON.parse(safeLS.get('shj_unlocks') || '[]'); } catch(e) { return []; } }, set unlocks(v) { safeLS.set('shj_unlocks', JSON.stringify(v)); },
   get dex() { try { return JSON.parse(safeLS.get('shj_dex') || '[]'); } catch(e) { return []; } }, set dex(v) { safeLS.set('shj_dex', JSON.stringify(v)); },
   get maps() { try { return JSON.parse(safeLS.get('shj_maps') || '["dahuang"]'); } catch(e) { return ['dahuang']; } }, set maps(v) { safeLS.set('shj_maps', JSON.stringify(v)); },
-  get relics() { try { return JSON.parse(safeLS.get('shj_relics') || '[]'); } catch(e) { return []; } }, set relics(v) { safeLS.set('shj_relics', JSON.stringify(v)); }
+  get relics() { try { return JSON.parse(safeLS.get('shj_relics') || '[]'); } catch(e) { return []; } }, set relics(v) { safeLS.set('shj_relics', JSON.stringify(v)); },
+  get owned() { try { return JSON.parse(safeLS.get('shj_owned') || '["zheng"]'); } catch(e) { return ['zheng']; } }, set owned(v) { safeLS.set('shj_owned', JSON.stringify(v)); },
+  get elig() { try { return JSON.parse(safeLS.get('shj_elig') || '[]'); } catch(e) { return []; } }, set elig(v) { safeLS.set('shj_elig', JSON.stringify(v)); },
+  get clears() { try { return JSON.parse(safeLS.get('shj_clears') || '[]'); } catch(e) { return []; } }, set clears(v) { safeLS.set('shj_clears', JSON.stringify(v)); },
+  get stats() { try { return JSON.parse(safeLS.get('shj_stats') || '{}'); } catch(e) { return {}; } }, set stats(v) { safeLS.set('shj_stats', JSON.stringify(v)); },
+  get achv() { try { return JSON.parse(safeLS.get('shj_achv') || '[]'); } catch(e) { return []; } }, set achv(v) { safeLS.set('shj_achv', JSON.stringify(v)); }
 };
 function dexAdd(key) { const d = store.dex; if (!d.includes(key)) { d.push(key); store.dex = d; } }
 const ART_B64 = {
@@ -279,6 +294,65 @@ function iconFor(p) {
   if (body) return '<svg viewBox="0 0 24 24">' + body + '</svg>';
   return '<span class="seal">' + (p.name || '技').slice(0, 1) + '</span>';
 }
+
+// ===== 成就与异兽资格 =====
+const PRICE = { fox: 300, bifang: 300, baize: 600, kunpeng: 600, taotie: 600, qilin: 1000, xuangui: 1000 };
+const ACHV = [
+  { id:'a_qilin', name:'万弹齐发', desc:'累计发射弹幕 30,000 发', stat:'shots', target:30000, reward:0, qual:'qilin' },
+  { id:'a_kunpeng', name:'乘风', desc:'累计移动距离 300,000', stat:'dist', target:300000, reward:0, qual:'kunpeng' },
+  { id:'a_taotie', name:'饕餮之胃', desc:'累计拾取灵珠 5,000 颗', stat:'gems', target:5000, reward:0, qual:'taotie' },
+  { id:'a_k1', name:'初露锋芒', desc:'累计击杀 1,000', stat:'kills', target:1000, reward:50 },
+  { id:'a_k2', name:'万兽之敌', desc:'累计击杀 10,000', stat:'kills', target:10000, reward:200 },
+  { id:'a_b1', name:'斩劫', desc:'首次击杀劫主', stat:'bossKills', target:1, reward:100 },
+  { id:'a_b2', name:'劫主克星', desc:'累计击杀劫主 10 次', stat:'bossKills', target:10, reward:300 },
+  { id:'a_c1', name:'初渡', desc:'首次通关任意地图', stat:'clears', target:1, reward:150 },
+  { id:'a_cr', name:'暴击大师', desc:'累计暴击 1,000 次', stat:'crits', target:1000, reward:100 },
+  { id:'a_st', name:'异常宗师', desc:'累计触发异常 2,000 次', stat:'status', target:2000, reward:100 },
+  { id:'a_fu', name:'融合初现', desc:'首次融合出融合技', stat:'fusions', target:1, reward:150 },
+  { id:'a_full', name:'满格构筑', desc:'单局主动与被动同时满格', stat:'fullSlots', target:1, reward:200 },
+  { id:'a_d1', name:'图鉴初开', desc:'点亮图鉴 10 条', stat:'dex', target:10, reward:50 },
+  { id:'a_d2', name:'山海过半', desc:'点亮图鉴 20 条', stat:'dex', target:20, reward:150 },
+  { id:'a_e1', name:'初进化', desc:'首次进化', stat:'evos', target:1, reward:50 },
+  { id:'a_e2', name:'完全体', desc:'首次进化到最终形态', stat:'finalForm', target:1, reward:150 },
+  { id:'a_re', name:'遗物猎人', desc:'永久解锁遗物 2 件', stat:'relics', target:2, reward:200 },
+  { id:'a_mi', name:'瘴气行者', desc:'在瘴气区内累计击杀 200', stat:'miasmaKills', target:200, reward:150 },
+  { id:'a_al', name:'献祭者', desc:'祭坛献祭 10 次', stat:'altar', target:10, reward:100 },
+  { id:'a_low', name:'绝境逢生', desc:'血量低于一成时撑过 60 秒', stat:'lowSurvive', target:1, reward:200 },
+  { id:'a_nh', name:'无伤退劫', desc:'不受伤害撑到小劫主退走', stat:'noHitBoss', target:1, reward:300 }
+];
+function statVal(key) {
+  if (key === 'dex') return store.dex.length;
+  if (key === 'relics') return store.relics.length;
+  return store.stats[key] || 0;
+}
+function beastElig(b) {
+  if (b === 'zheng') return true;
+  if (b === 'fox') return store.clears.includes('qingqiu');
+  if (b === 'baize') return store.clears.includes('kunlun');
+  if (b === 'qilin') return statVal('shots') >= 30000;
+  if (b === 'kunpeng') return statVal('dist') >= 300000;
+  if (b === 'taotie') return statVal('gems') >= 5000;
+  return store.elig.includes(b);
+}
+function eligText(b) {
+  return { fox:'资格：通关青丘', baize:'资格：通关昆仑', qilin:'资格：成就「万弹齐发」', kunpeng:'资格：成就「乘风」', taotie:'资格：成就「饕餮之胃」', bifang:'资格：解救兽笼', xuangui:'资格：解救兽笼' }[b] || '';
+}
+function checkAchv() {
+  const claimed = store.achv, fresh = [];
+  for (const a of ACHV) {
+    if (claimed.includes(a.id)) continue;
+    if (statVal(a.stat) >= a.target) { claimed.push(a.id); if (a.reward) store.stones += a.reward; fresh.push(a); }
+  }
+  if (fresh.length) store.achv = claimed;
+  return fresh;
+}
+function flushStats() {
+  if (!G || !G.st) return;
+  const st = store.stats;
+  for (const k in G.st) st[k] = (st[k] || 0) + G.st[k];
+  for (const k of ['fullSlots', 'lowSurvive', 'noHitBoss', 'finalForm']) if (G.st[k]) st[k] = 1;
+  store.stats = st; G.st = {};
+}
 const DEX = [
   { key:'zheng', emo:'🐆', name:'狰' }, { key:'fox', emo:'🦊', name:'九尾狐' }, { key:'bifang', emo:'🦩', name:'毕方' },
   { key:'qiongqi', emo:'🐅', name:'穷奇' }, { key:'baize', emo:'', name:'白泽' }, { key:'kunpeng', emo:'', name:'鲲鹏' }, { key:'taotie', emo:'', name:'饕餮' }, { key:'qilin', emo:'', name:'麒麟' }, { key:'xuangui', emo:'', name:'玄龟' }, { key:'hunter', emo:'🥷', name:'猎兽修士' }, { key:'sword', emo:'🧙', name:'御剑修士' },
@@ -410,7 +484,7 @@ function newGame() {
     rerollUsed:0, altarUsed:false, chestOpened:0, bossKilled:0,
     relicDrops:[],
     enemies:[], projs:[], eprojs:[], gems:[], parts:[], decoys:[], trails:[], floats:[], zones:[],
-    spawnT:0, eventT:60, eventIdx:0, boss:null, bossStage:0, bossRetreatAt:0,
+    spawnT:0, eventT:60, eventIdx:0, boss:null, bossStage:0, bossRetreatAt:0, st:{ kills:0, shots:0, crits:0, status:0, gems:0, dist:0, bossKills:0, clears:0, fusions:0, evos:0, finalForm:0, miasmaKills:0, altar:0, fullSlots:0, lowSurvive:0, noHitBoss:0 }, lowT:0, boss1Hurt:false, cage:null, cageAt:120, cageDone:false,
     keysDropped:0, shake:0
   };
 }
@@ -464,6 +538,7 @@ function rollStatus(e, kind) {
   const resist = clamp((e.ten - (G.attr.int - 10) * 1.5), 0, 80) / 100;
   ch = ch * (1 - resist);
   if (Math.random() > ch) return;
+  G.st.status++;
   if (kind === 'burn') { e.burnT = 3 * aDurMul(); e.burnDps = 9 * aDmgMul(); }
   else if (kind === 'bleed') { const cap = G.fused && G.beast === 'zheng' ? 5 : 3; if (e.bleeds.length < cap) e.bleeds.push({ t: 4 * aDurMul(), dps: 7 * aDmgMul() }); }
   else if (kind === 'charm') { if (!e.boss) e.charmT = Math.max(e.charmT, (2 + (G.passes.t_shehun || 0) * 0.6) * aDurMul() * (1 + (G.attr.cha - 10) * 0.03)); }
@@ -481,7 +556,7 @@ function hitEnemy(e, raw, opts) {
   let crit = false;
   if (opts.crit !== false && Math.random() < aCritC()) { dmg *= aCritD(); crit = true; }
   e.hp -= dmg; e.hitT = 0.1;
-  if (crit) floatText(e.x, e.y - e.r - 6, '暴击 ' + Math.round(dmg), '#ff9d4d');
+  if (crit) { G.st.crits++; floatText(e.x, e.y - e.r - 6, '暴击 ' + Math.round(dmg), '#ff9d4d'); }
   if (opts.status) rollStatus(e, opts.status);
   if (opts.knock) { const a = Math.atan2(e.y - G.py, e.x - G.px); e.x += Math.cos(a) * opts.knock; e.y += Math.sin(a) * opts.knock; }
   if (e.hp <= 0) killEnemy(e);
@@ -489,7 +564,7 @@ function hitEnemy(e, raw, opts) {
 function stoneGain(n) { return G.beast === 'qilin' ? Math.round(n * (1.25 + (G.passes.t_jubao || 0) * 0.12)) : n; }
 function killEnemy(e) {
   if (e.dead) return;
-  e.dead = true; G.kills++;
+  e.dead = true; G.kills++; G.st.kills++; if (playerInMiasma()) G.st.miasmaKills++;
   G.ult = clamp(G.ult + (e.elite ? 12 : (e.boss ? 60 : 2.0)), 0, 100);
   if (e.charmT > 0 && (G.passes.t_kuilei || 0) > 0) G.ult = clamp(G.ult + 4 * (G.passes.t_kuilei || 0), 0, 100);
   if (e.burnT > 0 && (G.passes.t_manyan || 0) > 0) { const n = nearestEnemy(e.x, e.y, 130); if (n && n !== e) { n.burnT = 2.5; n.burnDps = e.burnDps; } }
@@ -590,6 +665,7 @@ function basicAttack(dt) {
     let n = 1 + (G.passes.p_multi || 0) + (G.beast === 'kunpeng' ? 1 : 0);
     if (G.beast === 'fox') { n += (G.passes.t_lianzhu || 0); if (G.fused) n = 9; }
     const sp = aProjSpd();
+    G.st.shots += n;
     for (let i = 0; i < n; i++) {
       const a = baseA + (i - (n - 1) / 2) * 0.16;
       if (G.beast === 'fox') G.projs.push({ x: G.px, y: G.py, vx: Math.cos(a)*330*sp, vy: Math.sin(a)*330*sp, dmg: 12*dmgMul, r: 10, life: 1.5, pierce: (G.shopPierce || 0), emo:'🔥', homing:true, status:'charm', explode: (G.passes.t_baolie || 0) });
@@ -710,6 +786,24 @@ function fireUlt() {
   else { banner(BEASTS.bifang.ultName + '！'); for (const e of G.enemies) { e.burnT = 6; e.burnDps = 45 * mul; if (G.stage === 2) hitEnemy(e, 70 * mul, { crit: false }); } }
   for (let i = 0; i < 40; i++) G.parts.push({ x: G.px, y: G.py, vx: rand(-260,260), vy: rand(-260,260), t: 0, life: 0.6, color: '#ffd94d', r: rand(2,5) });
 }
+
+// ===== 解救兽笼 =====
+function spawnCage() {
+  const cand = ['bifang', 'xuangui'].find(b => !store.owned.includes(b) && !beastElig(b));
+  if (!cand) { G.cageDone = true; return; }
+  let x = 1200, y = 1200, tries = 0;
+  do { x = rand(300, WORLD - 300); y = rand(300, WORLD - 300); tries++; } while (dist2({x, y}, {x: G.px, y: G.py}) < 520 * 520 && tries < 12);
+  G.cage = { beast: cand, x, y, t: 60 };
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; spawnEnemy('hunter', x + Math.cos(a) * 95, y + Math.sin(a) * 95); G.enemies[G.enemies.length - 1].cageGuard = true; }
+  banner('兽笼出现！限时解救 ' + BEASTS[cand].name, 2400);
+}
+function cageTick(dt) {
+  if (!G.cage) { if (!G.cageDone && G.t >= G.cageAt) spawnCage(); return; }
+  const c = G.cage; c.t -= dt;
+  const alive = G.enemies.some(e => e.cageGuard && !e.dead);
+  if (!alive) { const el = store.elig; if (!el.includes(c.beast)) { el.push(c.beast); store.elig = el; } banner('解救成功！' + BEASTS[c.beast].name + ' 获得购买资格', 2600); G.cage = null; G.cageDone = true; }
+  else if (c.t <= 0) { banner('兽笼被毁……下局再来', 2000); for (const e of G.enemies) if (e.cageGuard) e.cageGuard = false; G.cage = null; G.cageDone = true; }
+}
 // ===== Boss 与事件 =====
 function spawnBoss(which) {
   const m = MAPS[G.map], bd = which === 1 ? m.b1 : m.b2;
@@ -723,6 +817,7 @@ function spawnBoss(which) {
   banner((which === 1 ? '小劫' : '大劫') + ' · ' + bd.name + ' 现身！', 2400);
 }
 function onBossDown(e) {
+  G.st.bossKills++;
   G.stones += stoneGain(300); G.bossKilled++;
   floatText(e.x, e.y, '斩杀劫主 +' + stoneGain(300) + '灵石', '#ffd94d');
   banner('斩杀' + e.name + '！+' + stoneGain(300) + '灵石', 2200);
@@ -732,7 +827,9 @@ function onBossDown(e) {
 function bossTick(dt) {
   if (G.t >= 300 && G.bossStage === 0) { G.bossStage = 1; spawnBoss(1); }
   if (G.t >= 600 && G.bossStage === 1) { G.bossStage = 2; spawnBoss(2); }
-  if (G.boss && G.t >= G.bossRetreatAt) { banner(G.boss.name + ' 退走了……', 1600); G.boss.dead = true; G.enemies = G.enemies.filter(e => e !== G.boss); G.boss = null; }
+  cageTick(dt);
+  if (G.boss && G.t >= G.bossRetreatAt) { if (G.boss.boss === 1 && !G.boss1Hurt) G.st.noHitBoss = 1; banner(G.boss.name + ' 退走了……', 1600); G.boss.dead = true; G.enemies = G.enemies.filter(e => e !== G.boss); G.boss = null; }
+  if (G.hp > 0 && G.hp < G.maxhp * 0.1) { G.lowT += dt; if (G.lowT >= 60) G.st.lowSurvive = 1; } else G.lowT = 0;
 }
 const EVENTS = ['兽潮汹涌', '天兵点名', '灵脉喷发'];
 function eventTick(dt) {
@@ -765,7 +862,7 @@ function computeNearAction() {
   nearAction = null;
   for (const v of pts.veins) if (v.cd <= 0 && dist2(P, v) < 60*60) nearAction = { label:'采集灵脉', fn: () => { v.cd = 90; G.stones += stoneGain(40); floatText(v.x, v.y, '+' + stoneGain(40) + ' 灵石', '#7ae2ff'); } };
   if (!nearAction) for (const c of pts.chests) if (!c.opened && dist2(P, c) < 60*60) nearAction = G.keys > 0 ? { label:'开宝箱（钥匙-1）', fn: () => { G.keys--; c.opened = true; G.chestOpened++; chestReward(c); if (G.chestOpened === 1 && !store.relics.includes('p_crit')) dropRelic('p_crit', c.x, c.y - 40); } } : { label:'需要钥匙（杀天兵掉）', fn: null };
-  if (!nearAction && pts.altar.cd <= 0 && dist2(P, pts.altar) < 70*70) nearAction = { label:'🩸 祭坛献祭（-25%血）', fn: doAltar };
+  if (!nearAction && pts.altar.cd <= 0 && dist2(P, pts.altar) < 70*70) nearAction = { label:'祭坛献祭（-25%血）', fn: doAltar };
   if (!nearAction) for (const s of pts.steles) if (!s.used && dist2(P, s) < 55*55) nearAction = { label:'🗿 读碑', fn: () => doStele(s) };
   if (!nearAction && G.portalCd <= 0) {
     if (dist2(P, pts.portalA) < 55*55) nearAction = { label:'🌀 传送', fn: () => doPortal(pts.portalB) };
@@ -778,7 +875,7 @@ function chestReward(c) {
   if (Math.random() < 0.5) { G.stones += 150; floatText(c.x, c.y, '宝箱 +150灵石', '#ffd94d'); }
   else { G.xp += G.xpNext; floatText(c.x, c.y, '宝箱：灵气灌顶！', '#79c98a'); checkLevel(); }
 }
-function doAltar() {
+function doAltar() { G.st.altar++;
   G.hp = Math.max(1, G.hp - G.maxhp * 0.25); G.pts.altar.cd = 180;
   if (!G.altarUsed) { G.altarUsed = true; if (!store.relics.includes('p_revive')) dropRelic('p_revive', G.pts.altar.x, G.pts.altar.y - 50); }
   const buffs = [
@@ -878,9 +975,9 @@ function drawCards() {
     box.appendChild(d);
   });
 }
-function applyCard(p) {
+function applyCard(p) { setTimeout(() => { if (G && activeSlots() >= 6 && passiveSlots() >= 6) G.st.fullSlots = 1; }, 0);
   if (p.evo) { G.stage = G.evoReady; G.maxhp = aMaxHp() + G.stage * 30; G.hp = Math.min(G.maxhp, G.hp + 40); banner('进化 · ' + stageDef().name + '！', 2200); dexAdd(G.beast === 'zheng' && G.stage >= 1 ? 'qiongqi' : G.beast); return; }
-  if (p.fusion) { if (p.fusion.act === 'thunder') G.fusedThunder = true; else G.fused = true; banner('🌟 融合技 · ' + p.fusion.name + '！', 2400); return; }
+  if (p.fusion) { G.st.fusions++; if (p.fusion.act === 'thunder') G.fusedThunder = true; else G.fused = true; banner('融合技 · ' + p.fusion.name + '！', 2400); return; }
   if (p.id === 'basic') { G.basicLv++; return; }
   if (p.id === 'sig') { G.sigLv++; return; }
   if (p.id === 'heal') { G.hp = Math.min(G.maxhp, G.hp + 35); return; }
@@ -953,6 +1050,7 @@ function update(dt) {
     if (mx > 0.1) G.face = 1; else if (mx < -0.1) G.face = -1;
     mx /= Math.max(1, ml); my /= Math.max(1, ml);
     if (!G.pounce) {
+      if (mx || my) G.st.dist += Math.round(spd * dt);
       G.px = clamp(G.px + mx * spd * dt, 26, WORLD - 26);
       G.py = clamp(G.py + my * spd * dt, 26, WORLD - 26);
     }
@@ -1040,7 +1138,7 @@ function update(dt) {
   for (const g of G.gems) {
     const d = dist2(g, {x:G.px,y:G.py});
     if (d < aMagnet() * aMagnet()) { const a = Math.atan2(G.py - g.y, G.px - g.x); g.x += Math.cos(a) * 330 * dt; g.y += Math.sin(a) * 330 * dt; }
-    if (d < 26*26) { g.got = true; if (g.key) { G.keys++; floatText(G.px, G.py - 30, '+1 钥匙', '#ffd94d'); } else G.xp += g.v; }
+    if (d < 26*26) { g.got = true; if (g.key) { G.keys++; floatText(G.px, G.py - 30, '+1 钥匙', '#ffd94d'); } else { G.xp += g.v; G.st.gems++; } }
   }
   G.gems = G.gems.filter(g => !g.got);
   checkLevel();
@@ -1055,7 +1153,7 @@ function update(dt) {
 }
 let floatCd = 0;
 function floatTick(txt, color) { if (G.t - floatCd > 1.2) { floatCd = G.t; floatText(G.px, G.py - 34, txt, color); } }
-function hurtPlayer(dmg) { if (G.over || (G.invulnT || 0) > 0) return; G.hp -= dmg; if (G.beast === 'xuangui') { const refl = dmg * (0.15 + (G.passes.t_fanshang || 0) * 0.12); if (refl >= 1) for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < 78 * 78) hitEnemy(e, refl, { crit: false }); } if (G.hp <= 0) { G.hp = 0; endGame(false); } }
+function hurtPlayer(dmg) { if (G.over || (G.invulnT || 0) > 0) return; if (G.boss && G.boss.boss === 1) G.boss1Hurt = true; G.hp -= dmg; if (G.beast === 'xuangui') { const refl = dmg * (0.15 + (G.passes.t_fanshang || 0) * 0.12); if (refl >= 1) for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < 78 * 78) hitEnemy(e, refl, { crit: false }); } if (G.hp <= 0) { G.hp = 0; endGame(false); } }
 function settle(win) { const total = G.stones, pay = win ? total : Math.floor(total / 2); const add = Math.max(0, pay - G.paidOut); if (add > 0) { store.stones += add; G.paidOut += add; } return pay; }
 function endGame(win) {
   if (G.over) { renderEnd(win); return; }
@@ -1073,7 +1171,8 @@ function endGame(win) {
 }
 function renderEnd(win) {
   const pay = settle(win);
-  if (win) { const nx = MAPS[G.map].next; if (nx && !store.maps.includes(nx)) { const ms = store.maps; ms.push(nx); store.maps = ms; } }
+  if (win) { const nx = MAPS[G.map].next; if (nx && !store.maps.includes(nx)) { const ms = store.maps; ms.push(nx); store.maps = ms; } if (!store.clears.includes(G.map)) { const cs = store.clears; cs.push(G.map); store.clears = cs; } G.st.clears++; }
+  flushStats();
   $('endTitle').textContent = win ? '🎉 渡劫成功！' : '陨落';
   $('endStat').innerHTML = '存活 ' + fmtTime(G.t) + ' · 等级 ' + G.level + ' · 击杀 ' + G.kills + '<br>本局灵石 ' + G.stones + ' · 实际带出 ' + pay + (win && MAPS[G.map].next ? '<br>🔓 新地图【' + MAPS[MAPS[G.map].next].name + '】已解锁！' : '');
   $('btnRevive').style.display = 'none';
@@ -1142,6 +1241,7 @@ function render() {
   dSwirl(pts.portalA.x + ox, pts.portalA.y + oy, 12, 'rgba(120,220,255,0.85)', G.t * 2.2);
   dSwirl(pts.portalB.x + ox, pts.portalB.y + oy, 12, 'rgba(120,220,255,0.85)', -G.t * 2.2);
   for (const r of G.relicDrops) dScroll(r.x + ox, r.y + oy);
+  if (G.cage) { const c = G.cage, cx = c.x + ox, cy = c.y + oy; const sim = SPRT_IMG[c.beast]; if (sim && sim.complete && sim.naturalWidth) drawSprImg(sim, cx, cy + 4, 50, false, {}); ctx.strokeStyle = '#c9a86a'; ctx.lineWidth = 2; ctx.strokeRect(cx - 27, cy - 30, 54, 62); ctx.beginPath(); for (let i = -1; i <= 1; i++) { ctx.moveTo(cx + i * 13.5, cy - 30); ctx.lineTo(cx + i * 13.5, cy + 32); } ctx.stroke(); ctx.fillStyle = '#ffd94d'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('解救' + BEASTS[c.beast].name + ' ' + Math.ceil(c.t) + 's', cx, cy - 40); }
   for (const g of G.gems) dGem(g.x + ox, g.y + oy, g.key ? 10 : 7, g.key);
   for (const d of G.decoys) { const dIm = SPRT_IMG.fox; ctx.globalAlpha = 0.45; if (dIm && dIm.complete && dIm.naturalWidth > 0) drawSprImg(dIm, d.x + ox, d.y + oy, 44, G.px < d.x, {}); ctx.globalAlpha = 1; }
   if (G.actives.yuelun) { const lv = G.actives.yuelun, n = 1 + Math.floor(lv / 2), R = (62 + lv * 6) * aArea(); ctx.font = '20px serif'; for (let i = 0; i < n; i++) { const a = (G.orbitA || 0) + i * Math.PI * 2 / n; dMoon(G.px + Math.cos(a) * R + ox, G.py + Math.sin(a) * R + oy, 10, a); } }
@@ -1276,22 +1376,38 @@ $('btnReroll').addEventListener('click', () => {
 });
 // ===== 主菜单 =====
 function renderStart() {
+  const freshAchv = checkAchv();
+  if (!store.owned.includes(selBeast)) selBeast = 'zheng';
   $('walletTxt').textContent = store.stones + (store.relics.length ? ' · 遗物 ' + store.relics.length + '/4' : '');
   const br = $('beastRow'); br.innerHTML = '';
   Object.keys(BEASTS).forEach(k => {
     const b = BEASTS[k], d = document.createElement('div');
-    d.className = 'beastcard' + (selBeast === k ? ' sel' : '');
-    d.innerHTML = (ART_URL[k] ? '<img src="' + ART_URL[k] + '" style="width:100%;height:104px;object-fit:cover;border-radius:10px">' : '<div class="emo"><span class="seal">' + b.name.slice(0, 1) + '</span></div>') + '<div class="nm">' + b.name + '</div><div class="ds">' + b.passive + '<br>大招：' + b.ultName + ' · 招牌：' + b.sigName + '<br>进化：' + b.stages[1].name + ' → ' + b.stages[2].name + '</div>';
-    d.onclick = () => { selBeast = k; renderStart(); };
+    const ownedB = store.owned.includes(k), elig = ownedB || beastElig(k);
+    d.className = 'beastcard' + (selBeast === k && ownedB ? ' sel' : '') + (ownedB ? '' : ' lock');
+    const info = ownedB ? (b.passive + '<br>大招：' + b.ultName + ' · 招牌：' + b.sigName + '<br>进化：' + b.stages[1].name + ' → ' + b.stages[2].name)
+      : (elig ? '已获资格<br><b style="color:#ffd94d">灵石 ' + PRICE[k] + ' · 点此购买入队</b>' : eligText(k) + '<br>入队价：灵石 ' + PRICE[k]);
+    d.innerHTML = (ART_URL[k] ? '<img src="' + ART_URL[k] + '" style="width:100%;height:104px;object-fit:cover;border-radius:10px">' : '<div class="emo"><span class="seal">' + b.name.slice(0, 1) + '</span></div>') + '<div class="nm">' + b.name + '</div><div class="ds">' + info + '</div>';
+    d.onclick = () => {
+      if (ownedB) { selBeast = k; renderStart(); return; }
+      if (elig) {
+        if (store.stones >= PRICE[k]) { store.stones -= PRICE[k]; const ow = store.owned; ow.push(k); store.owned = ow; selBeast = k; renderStart(); }
+        else { $('achvMsg').textContent = '灵石不足，' + b.name + ' 入队需要 ' + PRICE[k] + ' 灵石'; }
+        return;
+      }
+      $('achvMsg').textContent = b.name + '：' + eligText(k) + '，达成后花 ' + PRICE[k] + ' 灵石入队';
+    };
     br.appendChild(d);
   });
+  const ab = $('achvBox');
+  if (ab) ab.innerHTML = ACHV.map(a => { const cur = Math.min(statVal(a.stat), a.target), done = store.achv.includes(a.id); return '<div class="achvrow' + (done ? ' done' : '') + '"><span>' + (done ? '✓ ' : '') + a.name + '</span><span class="aprog">' + a.desc + ' · ' + cur + '/' + a.target + (a.qual ? ' · 给资格' : (a.reward ? ' · 奖' + a.reward + '灵石' : '')) + '</span></div>'; }).join('');
+  if (freshAchv.length) $('achvMsg').textContent = '成就达成：' + freshAchv.map(a => a.name).join('、');
   const bd = BEASTS[selBeast];
   $('beastDetail').textContent = '六维 气力' + bd.attr.str + ' · 身法' + bd.attr.agi + ' · 体魄' + bd.attr.con + ' · 灵慧' + bd.attr.int + ' · 神识' + bd.attr.per + ' · 神采' + bd.attr.cha + '（' + bd.name + '每3级成长：' + bd.statusName + '概率提升）';
   const mr = $('mapRow'); mr.innerHTML = '';
   Object.keys(MAPS).forEach(k => {
     const owned = store.maps.includes(k), d = document.createElement('div');
     d.className = 'mapchip' + (selMap === k ? ' sel' : '') + (owned ? '' : ' lock');
-    d.textContent = MAPS[k].name + (owned ? '' : ' 🔒通关解锁');
+    d.textContent = MAPS[k].name + (owned ? '' : '（通关解锁）');
     d.onclick = () => { if (owned) { selMap = k; renderStart(); } };
     mr.appendChild(d);
   });
