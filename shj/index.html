@@ -91,7 +91,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 
 <div class="overlay" id="startOv">
   <h1>山海经幸存者</h1>
-  <div class="sub">V3.26 · 再调速版 · 15分钟三段劫</div>
+  <div class="sub">V3.27 · 成长曲线版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
   <div class="beastrow" id="beastRow"></div>
@@ -250,35 +250,35 @@ function drawSprImg(im, x, y, h, flip, o) {
 const BEASTS = {
   zheng: { name:'狰', status:'bleed', statusName:'流血', growthPer:0.06, growthCap:0.30,
     stages:[ { name:'狰', emo:'🐆', size:30, dmg:1, spd:1 }, { name:'穷奇', emo:'🐅', size:38, dmg:1.5, spd:1.05 }, { name:'穷奇·吞天', emo:'🦁', size:47, dmg:2.2, spd:1.1 } ],
-    attr:{ str:14, agi:12, con:12, int:8, per:9, cha:7 },
+    attr:{ str:11, agi:9, con:9, int:5, per:6, cha:4 },
     atkName:'利爪', passive:'爪击概率流血，可叠3层', ultName:'兽元咆哮', sigName:'扑杀' },
   fox: { name:'九尾狐', status:'charm', statusName:'魅惑', growthPer:0.05, growthCap:0.25,
     stages:[ { name:'九尾狐', emo:'🦊', size:28, dmg:0.9, spd:1.08 }, { name:'九尾天狐', emo:'🦊', size:36, dmg:1.4, spd:1.12 }, { name:'天狐·绝代', emo:'🦊', size:45, dmg:2.1, spd:1.15 } ],
-    attr:{ str:9, agi:13, con:9, int:13, per:11, cha:15 },
+    attr:{ str:6, agi:10, con:6, int:10, per:8, cha:12 },
     atkName:'狐火', passive:'狐火概率魅惑，怪自相残杀', ultName:'魅惑众生', sigName:'影爆' },
   bifang: { name:'毕方', status:'burn', statusName:'燃烧', growthPer:0.06, growthCap:0.30,
     stages:[ { name:'毕方', emo:'🦩', size:28, dmg:0.95, spd:1.05 }, { name:'朱雀', emo:'🦚', size:37, dmg:1.45, spd:1.08 }, { name:'朱雀·焚天', emo:'🐦‍🔥', size:46, dmg:2.15, spd:1.1 } ],
-    attr:{ str:10, agi:12, con:10, int:14, per:10, cha:9 },
+    attr:{ str:7, agi:9, con:7, int:11, per:7, cha:6 },
     atkName:'火羽', passive:'弹幕概率点燃，移动留火径', ultName:'燎原天火', sigName:'羽扇' },
   baize: { name:'白泽', status:'cond', statusName:'导电', growthPer:0.05, growthCap:0.25,
     stages:[ { name:'白泽', emo:'', size:30, dmg:1, spd:1 }, { name:'通灵白泽', emo:'', size:38, dmg:1.5, spd:1.03 }, { name:'白泽·天机', emo:'', size:47, dmg:2.2, spd:1.06 } ],
-    attr:{ str:10, agi:11, con:11, int:15, per:13, cha:10 },
+    attr:{ str:7, agi:8, con:8, int:12, per:10, cha:7 },
     atkName:'雷链', passive:'雷电概率导电，连锁跳跃', ultName:'万雷天牢', sigName:'天雷引' },
   qilin: { name:'麒麟', status:'luck', statusName:'祥瑞', growthPer:0.05, growthCap:0.25,
     stages:[ { name:'麒麟', emo:'', size:30, dmg:0.95, spd:1.02 }, { name:'玉麒麟', emo:'', size:38, dmg:1.45, spd:1.05 }, { name:'麒麟·瑞世', emo:'', size:47, dmg:2.1, spd:1.08 } ],
-    attr:{ str:10, agi:11, con:12, int:11, per:10, cha:16 },
+    attr:{ str:7, agi:8, con:9, int:8, per:7, cha:13 },
     atkName:'瑞光', passive:'灵石收益+25%，瑞光概率祥瑞标记', ultName:'麒麟赐福', sigName:'瑞气东来' },
   kunpeng: { name:'鲲鹏', status:'wind', statusName:'风蚀', growthPer:0.05, growthCap:0.25,
     stages:[ { name:'鲲鹏', emo:'', size:34, dmg:1, spd:1.06 }, { name:'鲲鹏·扶摇', emo:'', size:44, dmg:1.5, spd:1.1 }, { name:'鲲鹏·垂天', emo:'', size:56, dmg:2.2, spd:1.12 } ],
-    attr:{ str:11, agi:13, con:12, int:12, per:12, cha:9 },
+    attr:{ str:8, agi:10, con:9, int:9, per:9, cha:6 },
     atkName:'风刃', passive:'风刃概率风蚀，怪被卷向你', ultName:'鲲鹏展翅', sigName:'扶摇' },
   taotie: { name:'饕餮', status:'devour', statusName:'吞噬', growthPer:0.05, growthCap:0.25,
     stages:[ { name:'饕餮', emo:'', size:33, dmg:1.05, spd:0.95 }, { name:'饕餮·盛宴', emo:'', size:43, dmg:1.55, spd:0.98 }, { name:'饕餮·吞天', emo:'', size:54, dmg:2.25, spd:1 } ],
-    attr:{ str:14, agi:9, con:15, int:8, per:9, cha:7 },
+    attr:{ str:11, agi:6, con:12, int:5, per:6, cha:4 },
     atkName:'噬咬', passive:'咬中概率标记，击杀标记怪回血', ultName:'饕餮盛宴', sigName:'吞天' },
   xuangui: { name:'玄龟', status:'slow', statusName:'镇压', growthPer:0.06, growthCap:0.30,
     stages:[ { name:'玄龟', emo:'', size:34, dmg:1.1, spd:0.82 }, { name:'玄龟·负屃', emo:'', size:42, dmg:1.6, spd:0.85 }, { name:'玄武·镇世', emo:'', size:52, dmg:2.3, spd:0.88 } ],
-    attr:{ str:13, agi:7, con:17, int:9, per:8, cha:8 },
+    attr:{ str:10, agi:4, con:14, int:6, per:5, cha:5 },
     atkName:'龟甲撞', passive:'受击反伤，撞击概率镇压减速', ultName:'玄武镇世', sigName:'龟甲震' }
 };
 const MAPS = {
@@ -558,15 +558,15 @@ function newGame() {
   };
 }
 // 衍生属性
-function aDmgMul() { return (1 + (G.attr.str - 10) * 0.045) * BEASTS[G.beast].stages[G.stage].dmg; }
-function aRateMul() { return 1 + (G.attr.agi - 10) * 0.03; }
-function aCritC() { return 0.05 + Math.max(0, G.attr.agi - 10) * 0.012 + (G.passes.p_crit || 0) * 0.06 + ((G.passes.t_liesha || 0) * 0.05); }
+function aDmgMul() { return (1 + (G.attr.str - 10) * 0.06) * BEASTS[G.beast].stages[G.stage].dmg; }
+function aRateMul() { return 1 + (G.attr.agi - 10) * 0.04; }
+function aCritC() { return 0.05 + Math.max(0, G.attr.agi - 10) * 0.016 + (G.passes.p_crit || 0) * 0.06 + ((G.passes.t_liesha || 0) * 0.05); }
 function aCritD() { return 1.5 + (G.passes.p_critd || 0) * 0.25; }
 function aStatusBase() {
   const b = BEASTS[G.beast];
-  let base = G.beast === 'zheng' ? 0.20 : (G.beast === 'fox' ? 0.10 : (G.beast === 'baize' ? 0.16 : (G.beast === 'qilin' ? 0.12 : (G.beast === 'xuangui' ? 0.20 : 0.15))));
+  let base = G.beast === 'zheng' ? 0.25 : (G.beast === 'fox' ? 0.15 : (G.beast === 'baize' ? 0.21 : (G.beast === 'qilin' ? 0.17 : (G.beast === 'xuangui' ? 0.25 : 0.20))));
   base += Math.min(b.growthCap, G.growth * b.growthPer);
-  base += (G.attr.int - 10) * 0.015;
+  base += (G.attr.int - 10) * 0.02;
   base += (G.passes.t_yijing || 0) * 0.10 + (G.passes.abnorm || 0) * 0.10;
   if (G.beast === 'zheng') base += (G.passes.t_sili || 0) * 0.12;
   if (G.beast === 'fox') base += (G.passes.t_shehun || 0) * 0.08;
@@ -585,7 +585,7 @@ function aDurMul() { return 1 + (G.passes.p_dur || 0) * 0.12; }
 function aProjSpd() { return 1 + (G.passes.p_spd2 || 0) * 0.12; }
 function aArmorPen() { return (G.passes.p_armorpen || 0) * 8; }
 function aMagnet() { return 60 + G.attr.per * 4; }
-function aMaxHp() { return Math.round((60 + G.attr.con * 5) * (1 + (G.passes.t_baike || 0) * 0.08 + (G.passes.t_gangwei || 0) * 0.08)); }
+function aMaxHp() { return Math.round((60 + G.attr.con * 6) * (1 + (G.passes.t_baike || 0) * 0.08 + (G.passes.t_gangwei || 0) * 0.08)); }
 function stageDef() { return BEASTS[G.beast].stages[G.stage]; }
 function banner(txt, ms) { const b = $('banner'); b.textContent = txt; b.style.opacity = 1; setTimeout(() => b.style.opacity = 0, ms || 1900); }
 function floatText(x, y, txt, color) { G.floats.push({ x, y, txt, color: color || '#ffd94d', t: 0 }); }
@@ -1154,7 +1154,7 @@ function update(dt) {
   if (keysDown['w'] || keysDown['arrowup']) my -= 1;
   if (keysDown['s'] || keysDown['arrowdown']) my += 1;
   const ml = Math.hypot(mx, my), sd = stageDef();
-  const spd = 148 * sd.spd * (1 + (G.attr.agi - 10) * 0.012) * ((G.hasteT || 0) > 0 ? 1.25 : 1);
+  const spd = 148 * sd.spd * (1 + (G.attr.agi - 10) * 0.016) * ((G.hasteT || 0) > 0 ? 1.25 : 1);
   G.moving = ml > 0.12 ? 1 : 0;
   if (G.moving && !G.pounce) { G.stepT = (G.stepT || 0) - dt; if (G.stepT <= 0) { G.stepT = 0.16; G.parts.push({ x: G.px + rand(-6, 6), y: G.py + sd.size * 0.8, vx: rand(-8, 8), vy: rand(-16, -6), t: 0, life: 0.4, color: 'rgba(190,180,160,0.5)', r: 2.2 }); } }
   if (ml > 0.12) {
