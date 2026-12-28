@@ -91,8 +91,9 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 
 <div class="overlay" id="startOv">
   <h1>山海经幸存者</h1>
-  <div class="sub">V3.27 · 成长曲线版 · 15分钟三段劫</div>
+  <div class="sub">V3.28 · 广告位版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
+  <div style="margin:6px 0 2px"><button class="bigbtn" id="btnAdStone" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdGuide" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdTrial" style="font-size:13px;padding:7px 13px"></button></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
   <div class="beastrow" id="beastRow"></div>
   <div class="small" id="beastDetail"></div>
@@ -109,6 +110,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
   <div class="small">操作：拖动摇杆 / WASD · 大招按钮或空格<br>灵脉、灵泉、草丛、祭坛、宝箱、瘴气、石碑、传送阵，靠近点绿色按钮互动</div>
 </div>
 
+<div class="overlay hidden" id="adOv" style="z-index:99"><h1 style="font-size:20px">广告播放中…</h1><div class="sub">试玩占位 · 上TapTap后替换为真实激励视频</div></div>
 <div class="overlay hidden" id="lvOv">
   <h1 style="font-size:23px">升级 · 三选一</h1>
   <div class="sub" id="slotInfo"></div>
@@ -121,6 +123,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
   <div id="endTitle">陨落</div>
   <div class="stat" id="endStat"></div>
   <button class="bigbtn" id="btnRevive" style="display:none">📺 看广告复活（占位）</button>
+  <button class="bigbtn" id="btnDouble" style="display:none">看广告 · 本局灵石翻倍（占位）</button>
   <button class="bigbtn" id="btnAgain">回主菜单</button>
 </div>
 
@@ -550,7 +553,7 @@ function newGame() {
     basicLv:1, sigLv:1, sigCd:0, fused:false, fusedThunder:false,
     actives:{}, passes:{}, timers:{},
     ult:0, atkT:0, decoyT:0, portalCd:0,
-    rerollUsed:0, altarUsed:false, chestOpened:0, bossKilled:0,
+    rerollUsed:0, altarUsed:false, chestOpened:0, bossKilled:0, adChest:false, doubled:false, guide:false, trialWuse:false,
     relicDrops:[],
     enemies:[], projs:[], eprojs:[], gems:[], parts:[], decoys:[], trails:[], floats:[], zones:[], decals:[],
     decor: makeDecor(), rings: [], slashes: [], pillars: [], bolts: [], cracks: [], spinT: 0, flash: 0, waves: [], meteors: [], patches: [], vortex: 0, wings: 0, meteorRain: null, spawnT:0, eventT:60, eventIdx:0, boss:null, bossStage:0, bossRetreatAt:0, st:{ kills:0, shots:0, crits:0, status:0, gems:0, dist:0, bossKills:0, clears:0, fusions:0, evos:0, finalForm:0, miasmaKills:0, altar:0, fullSlots:0, lowSurvive:0, noHitBoss:0 }, lowT:0, boss1Hurt:false, cage:null, cageAt:120, cageDone:false,
@@ -949,7 +952,7 @@ function computeNearAction() {
   const P = { x: G.px, y: G.py }, pts = G.pts;
   nearAction = null;
   for (const v of pts.veins) if (v.cd <= 0 && dist2(P, v) < 60*60) nearAction = { label:'采集灵脉', fn: () => { v.cd = 90; G.stones += stoneGain(40); floatText(v.x, v.y, '+' + stoneGain(40) + ' 灵石', '#7ae2ff'); } };
-  if (!nearAction) for (const c of pts.chests) if (!c.opened && dist2(P, c) < 60*60) nearAction = G.keys > 0 ? { label:'开宝箱（钥匙-1）', fn: () => { G.keys--; c.opened = true; G.chestOpened++; chestReward(c); if (G.chestOpened === 1 && !store.relics.includes('p_crit')) dropRelic('p_crit', c.x, c.y - 40); dropSkill('liansuo', c.x + 34, c.y - 40); } } : { label:'需要钥匙（杀天兵掉）', fn: null };
+  if (!nearAction) for (const c of pts.chests) if (!c.opened && dist2(P, c) < 60*60) nearAction = G.keys > 0 ? { label:'开宝箱（钥匙-1）', fn: () => { G.keys--; c.opened = true; G.chestOpened++; chestReward(c); if (G.chestOpened === 1 && !store.relics.includes('p_crit')) dropRelic('p_crit', c.x, c.y - 40); dropSkill('liansuo', c.x + 34, c.y - 40); } } : (G.adChest ? { label:'需要钥匙（杀天兵掉）', fn: null } : { label:'看广告开宝箱（占位）', fn: () => { simulateAd(() => { G.adChest = true; c.opened = true; G.chestOpened++; chestReward(c); if (G.chestOpened === 1 && !store.relics.includes('p_crit')) dropRelic('p_crit', c.x, c.y - 40); dropSkill('liansuo', c.x + 34, c.y - 40); }); } });
   if (!nearAction && pts.altar.cd <= 0 && dist2(P, pts.altar) < 70*70) nearAction = { label:'祭坛献祭（-25%血）', fn: doAltar };
   if (!nearAction) for (const s of pts.steles) if (!s.used && dist2(P, s) < 55*55) nearAction = { label:'🗿 读碑', fn: () => doStele(s) };
   if (!nearAction && G.portalCd <= 0) {
@@ -1014,7 +1017,7 @@ function buildPool() {
     if (lv === 0 && activeSlots() >= 6) continue;
     cands.push({ id: 'act_' + id, emo: GACT[id].emo, name: GACT[id].name + (lv ? ' Lv.' + (lv + 1) : ''), desc: GACT[id].desc, w: 2 });
   }
-  if (store.unlocks.includes('wuse') && !(G.actives.wuse >= 1)) { if (activeSlots() < 6) cands.push({ id: 'act_wuse', emo: '🌈', name: '五色神光', desc: '每18秒全屏神光（法宝）', w: 1 }); }
+  if ((store.unlocks.includes('wuse') || G.trialWuse) && !(G.actives.wuse >= 1)) { if (activeSlots() < 6) cands.push({ id: 'act_wuse', emo: '🌈', name: '五色神光', desc: '每18秒全屏神光（法宝）', w: 1 }); }
   const passDefs = Object.assign({}, PASS, {});
   for (const r of Object.keys(RELIC_PASS)) if (store.relics.includes(r)) passDefs[r] = RELIC_PASS[r];
   for (const id of Object.keys(passDefs)) {
@@ -1300,7 +1303,7 @@ function endGame(win) {
     $('endTitle').textContent = '陨落……';
     $('endStat').innerHTML = '存活 ' + fmtTime(G.t) + ' · 击杀 ' + G.kills + '<br>本局灵石 ' + G.stones + '（阵亡带出50%：' + Math.floor(G.stones/2) + '）' + (G.extraRevives > 0 ? '<br>可用被动复活：' + G.extraRevives + ' 次' : '');
     $('btnRevive').style.display = 'block';
-    $('btnRevive').textContent = G.extraRevives > 0 ? '用被动复活（剩' + G.extraRevives + '）' : '看广告复活（占位）';
+    $('btnRevive').textContent = G.extraRevives > 0 ? '用被动复活（剩' + G.extraRevives + '）' : '看广告复活（占位）'; $('btnDouble').style.display = (!G.doubled && G.paidOut > 0) ? 'block' : 'none';
     $('endOv').classList.remove('hidden');
     return;
   }
@@ -1330,7 +1333,7 @@ function renderEnd(win) { const sb = $('skillBar'); if (sb) sb.style.display = '
   flushStats();
   $('endTitle').textContent = win ? '🎉 渡劫成功！' : '陨落';
   $('endStat').innerHTML = '存活 ' + fmtTime(G.t) + ' · 等级 ' + G.level + ' · 击杀 ' + G.kills + '<br>本局灵石 ' + G.stones + ' · 实际带出 ' + pay + (win && MAPS[G.map].next ? '<br>🔓 新地图【' + MAPS[MAPS[G.map].next].name + '】已解锁！' : '');
-  $('btnRevive').style.display = 'none';
+  $('btnRevive').style.display = 'none'; $('btnDouble').style.display = (!G.doubled && G.paidOut > 0) ? 'block' : 'none';
   $('endOv').classList.remove('hidden');
   $('hud').style.display = 'none'; $('topInfo').style.display = 'none'; $('ultBtn').style.display = 'none'; $('actBtn').style.display = 'none'; $('bossWrap').style.display = 'none';
 }
@@ -1468,6 +1471,7 @@ function render() {
   }
   ctx.font = '15px serif';
   for (const p of G.eprojs) dBlade(p.x + ox, p.y + oy, 10, Math.atan2(p.vy || 0, p.vx || 1), '#ffd9d9');
+  if (G.guide) { const gd = G.relicDrops.find(r => r.skill && !r.got); if (gd) { const ga = Math.atan2(gd.y - G.py, gd.x - G.px), gx = G.px + ox + Math.cos(ga) * 120, gy = G.py + oy + Math.sin(ga) * 120; ctx.save(); ctx.translate(gx, gy); ctx.rotate(ga); ctx.fillStyle = '#ffd94d'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -8); ctx.lineTo(-8, 8); ctx.closePath(); ctx.fill(); ctx.restore(); ctx.fillStyle = '#ffd94d'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('秘籍 ' + Math.round(Math.hypot(gd.x - G.px, gd.y - G.py) / 10) + 'm', gx, gy - 14); } }
   for (const pl of G.pillars) { const k = Math.max(0, pl.t / pl.life); const grd = ctx.createLinearGradient(0, pl.y + oy - 200, 0, pl.y + oy); grd.addColorStop(0, 'rgba(255,255,255,0)'); grd.addColorStop(1, pl.col); ctx.globalAlpha = 0.45 * k; ctx.fillStyle = grd; ctx.fillRect(pl.x + ox - pl.w / 2, pl.y + oy - 200, pl.w, 200); ctx.globalAlpha = 0.75 * k; ctx.fillStyle = pl.col; ctx.beginPath(); ctx.ellipse(pl.x + ox, pl.y + oy, pl.w * 0.95, pl.w * 0.32, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.globalCompositeOperation = 'lighter';
   for (const p of G.parts) { ctx.fillStyle = p.color; ctx.globalAlpha = 1 - p.t / p.life; ctx.beginPath(); ctx.arc(p.x + ox, p.y + oy, p.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
@@ -1567,15 +1571,26 @@ $('ultBtn').addEventListener('click', fireUlt);
 $('actBtn').addEventListener('click', () => { if (nearAction && nearAction.fn) nearAction.fn(); });
 $('btnReroll').addEventListener('click', () => {
   if (!G || G.rerollUsed >= 3) return;
+  if (G.rerollUsed >= 1) { simulateAd(() => { G.rerollUsed++; curCards = pickCards(); drawCards(); }); return; }
   G.rerollUsed++;
   curCards = pickCards();
   drawCards();
 });
+$('btnAdStone').addEventListener('click', () => { const n = adCountToday(); if (n >= 3) return; simulateAd(() => { store.stones += AD_TIERS[n]; safeLS.set('shj_ad_day', adDayKey()); safeLS.set('shj_ad_n', String(n + 1)); renderStart(); }); });
+$('btnAdGuide').addEventListener('click', () => { if (adFlags.guide) return; simulateAd(() => { adFlags.guide = true; renderStart(); }); });
+$('btnAdTrial').addEventListener('click', () => { if (adFlags.trial || store.unlocks.includes('wuse')) return; simulateAd(() => { adFlags.trial = true; renderStart(); }); });
+$('btnDouble').addEventListener('click', () => { if (!G || G.doubled || G.paidOut <= 0) return; simulateAd(() => { G.doubled = true; store.stones += G.paidOut; $('btnDouble').style.display = 'none'; $('endStat').innerHTML += '<br>广告翻倍 +' + G.paidOut + ' 灵石！'; }); });
+const AD_TIERS = [200, 150, 100];
+let adFlags = { guide: false, trial: false };
+function adDayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function adCountToday() { return safeLS.get('shj_ad_day') === adDayKey() ? parseInt(safeLS.get('shj_ad_n') || '0') : 0; }
+function simulateAd(cb) { const o = $('adOv'); o.classList.remove('hidden'); setTimeout(() => { o.classList.add('hidden'); if (cb) cb(); }, 900); }
 // ===== 主菜单 =====
 function renderStart() {
   const freshAchv = checkAchv();
   if (!store.owned.includes(selBeast)) selBeast = 'zheng';
   $('walletTxt').textContent = store.stones + (store.relics.length ? ' · 遗物 ' + store.relics.length + '/4' : '');
+  { const an = adCountToday(); $('btnAdStone').textContent = an >= 3 ? '今日灵石福利已领完' : '看广告领 ' + AD_TIERS[an] + ' 灵石（' + an + '/3）'; $('btnAdGuide').textContent = adFlags.guide ? '秘籍指引：本局已开启' : '看广告：本局秘籍指引'; $('btnAdTrial').textContent = adFlags.trial ? '五色神光试用：本局已开启' : (store.unlocks.includes('wuse') ? '五色神光已拥有' : '看广告：试用五色神光一局'); }
   const br = $('beastRow'); br.innerHTML = '';
   Object.keys(BEASTS).forEach(k => {
     const b = BEASTS[k], d = document.createElement('div');
@@ -1642,6 +1657,7 @@ $('btnStart').addEventListener('click', () => { setTimeout(refreshSkillBar, 60);
   dropSkill('tianhuo', G.pts.miasma.x + 48, G.pts.miasma.y + 34);
   if (G.pts.steles[0]) dropSkill('yujian', G.pts.steles[0].x + 30, G.pts.steles[0].y - 30);
   if (G.pts.springs[0]) dropSkill('p_area', G.pts.springs[0].x + 26, G.pts.springs[0].y - 40);
+  G.guide = adFlags.guide; G.trialWuse = adFlags.trial; adFlags.guide = false; adFlags.trial = false;
   $('startOv').classList.add('hidden'); $('endOv').classList.add('hidden');
   $('hud').style.display = 'block'; $('topInfo').style.display = 'block'; $('ultBtn').style.display = 'block';
   banner('🌋 ' + MAPS[selMap].name + ' · 活过15分钟，渡劫飞升！', 2200);
