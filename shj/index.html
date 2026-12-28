@@ -27,6 +27,12 @@ html,body { width:100%; height:100%; overflow:hidden; background:#101408; font-f
 button { font-family:inherit; cursor:pointer; }
 #ultBtn { position:absolute; right:16px; bottom:110px; width:76px; height:76px; border-radius:50%; border:2px solid #8a6d1f; background:radial-gradient(circle,#3a2f10,#191204); color:#ffd94d; font-size:14px; font-weight:700; z-index:9; display:none; }
 #ultBtn.ready { border-color:#ffd94d; box-shadow:0 0 22px #ffd94d; animation:pulse .8s infinite alternate; }
+.itembtn { position:absolute; right:27px; width:54px; height:54px; border-radius:50%; border:2px solid #8a6d1f; background:radial-gradient(circle,#2c2410,#141007); color:#ffd94d; font-family:serif; font-weight:900; font-size:19px; z-index:6; display:none; }
+.itembtn small { display:block; font-size:9px; font-weight:400; color:#bdb28c; font-family:sans-serif; }
+.itembtn.off { opacity:.38; filter:grayscale(.6); }
+.itembtn .cnt { position:absolute; top:-4px; right:-4px; background:#c0392b; color:#fff; font-size:11px; min-width:18px; height:18px; border-radius:9px; line-height:18px; font-family:sans-serif; }
+#btnBomb { bottom:200px; }
+#btnVac { bottom:266px; }
 @keyframes pulse { from { transform:scale(1);} to { transform:scale(1.08);} }
 #actBtn { position:absolute; left:16px; bottom:110px; min-width:76px; height:52px; padding:0 14px; border-radius:26px; border:2px solid #79c98a; background:rgba(20,40,24,.88); color:#c9f2d2; font-size:15px; font-weight:700; z-index:9; display:none; }
 .overlay { position:absolute; inset:0; background:rgba(8,10,4,.9); z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; overflow-y:auto; }
@@ -94,12 +100,14 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 <div id="banner"></div>
 <div id="joy"><div id="stick"></div></div>
 <button id="ultBtn">大招</button>
+<button id="btnBomb" class="itembtn off">雷<span class="cnt" style="display:none">0</span><small>轰天雷</small></button>
+<button id="btnVac" class="itembtn off">葫<span class="cnt" style="display:none">0</span><small>聚灵葫</small></button>
 <button id="actBtn">互动</button>
 
 <div class="overlay" id="startOv">
   <h1>大荒有兽</h1>
   <div class="sub">山海经异兽 · 渡劫幸存者</div>
-  <div class="sub">V3.45 · 丹药回血40%版 · 15分钟三段劫</div>
+  <div class="sub">V3.46 · 一次性法宝版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div style="margin:6px 0 2px"><button class="bigbtn" id="btnAdStone" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdGuide" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdTrial" style="font-size:13px;padding:7px 13px"></button></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
@@ -564,7 +572,7 @@ function newGame() {
     rerollUsed:0, altarUsed:false, chestOpened:0, bossKilled:0, adChest:false, doubled:false, guide:false, trialWuse:false,
     relicDrops:[],
     enemies:[], projs:[], eprojs:[], gems:[], parts:[], decoys:[], trails:[], floats:[], zones:[], decals:[],
-    decor: makeDecor(), rings: [], slashes: [], pillars: [], bolts: [], cracks: [], spinT: 0, flash: 0, waves: [], meteors: [], patches: [], vortex: 0, wings: 0, meteorRain: null, spawnT:0, eventT:60, eventIdx:0, boss:null, bossStage:0, bossRetreatAt:0, st:{ kills:0, shots:0, crits:0, status:0, gems:0, dist:0, bossKills:0, clears:0, fusions:0, evos:0, finalForm:0, miasmaKills:0, altar:0, fullSlots:0, lowSurvive:0, noHitBoss:0 }, lowT:0, boss1Hurt:false, cage:null, cageAt:6, cageDone:false, cageTries:0, pills:[],
+    decor: makeDecor(), rings: [], slashes: [], pillars: [], bolts: [], cracks: [], spinT: 0, flash: 0, waves: [], meteors: [], patches: [], vortex: 0, wings: 0, meteorRain: null, spawnT:0, eventT:60, eventIdx:0, boss:null, bossStage:0, bossRetreatAt:0, st:{ kills:0, shots:0, crits:0, status:0, gems:0, dist:0, bossKills:0, clears:0, fusions:0, evos:0, finalForm:0, miasmaKills:0, altar:0, fullSlots:0, lowSurvive:0, noHitBoss:0 }, lowT:0, boss1Hurt:false, cage:null, cageAt:6, cageDone:false, cageTries:0, pills:[], items:{ bomb:0, vac:0 }, itemDrops:[], vacuumT:0,
     keysDropped:0, shake:0
   };
 }
@@ -659,6 +667,7 @@ function killEnemy(e) {
   const val = (playerInMiasma() && Math.random() < 0.5) ? 2 : 1;
   for (let i = 0; i < (e.elite ? 3 : 1); i++) G.gems.push({ x: e.x + rand(-8,8), y: e.y + rand(-8,8), v: e.xp * val });
   if (e.boss || e.elite || Math.random() < 0.02) G.pills.push({ x: e.x + rand(-6, 6), y: e.y + rand(-6, 6), t: 0 });
+  if (e.boss) dropItem(e.x, e.y); else if (Math.random() < (e.elite ? 0.3 : 0.015)) dropItem(e.x, e.y);
   if (e.elite && !e.boss && G.keysDropped < 3) { G.keysDropped++; G.gems.push({ x: e.x, y: e.y, v: 0, key: true }); }
   if (e.devT > 0) { const heal = 2 + (G.passes.t_tanlan || 0); G.hp = Math.min(G.maxhp, G.hp + heal); floatText(e.x, e.y - 14, '吞噬 +' + heal, '#9be15d'); }
   if (e.luckT > 0) { G.stones += stoneGain(2); floatText(e.x, e.y - 14, '祥瑞 +2灵石', '#ffe97a'); }
@@ -965,6 +974,7 @@ function eventTick(dt) {
 }
 // ===== 遗物 =====
 function dropRelic(id, x, y) { if (store.relics.includes(id)) return; if (G.relicDrops.some(r => r.id === id)) return; G.relicDrops.push({ id, x, y }); }
+function dropItem(x, y) { const kind = Math.random() < 0.5 ? 'bomb' : 'vac'; G.itemDrops.push({ x: x + rand(-8, 8), y: y + rand(-8, 8), kind, t: 0 }); }
 function dropSkill(id, x, y) { if (store.found.includes(id)) return; if (G.relicDrops.some(r => r.id === id)) return; G.relicDrops.push({ id, x, y, skill: true }); }
 function relicTick() {
   for (const r of G.relicDrops) {
@@ -1331,12 +1341,16 @@ function update(dt) {
   if (G.boss && G.boss.dead) G.boss = null;
   for (const g of G.gems) {
     const d = dist2(g, {x:G.px,y:G.py});
-    if (d < aMagnet() * aMagnet()) { const a = Math.atan2(G.py - g.y, G.px - g.x); g.x += Math.cos(a) * 330 * dt; g.y += Math.sin(a) * 330 * dt; if (Math.random() < 0.35) G.parts.push({ x: g.x, y: g.y, vx: 0, vy: 0, t: 0, life: 0.18, color: '#8fe3c0', r: 2.5 }); }
+    const vac = (G.vacuumT || 0) > 0;
+    if (vac || d < aMagnet() * aMagnet()) { const a = Math.atan2(G.py - g.y, G.px - g.x); const spd = vac ? 950 : 330; g.x += Math.cos(a) * spd * dt; g.y += Math.sin(a) * spd * dt; if (Math.random() < 0.35) G.parts.push({ x: g.x, y: g.y, vx: 0, vy: 0, t: 0, life: 0.18, color: '#8fe3c0', r: 2.5 }); }
     if (d < 26*26) { g.got = true; if (g.key) { G.keys++; floatText(G.px, G.py - 30, '+1 钥匙', '#ffd94d'); } else { G.xp += g.v; G.st.gems++; } }
   }
   G.gems = G.gems.filter(g => !g.got);
   for (const p of G.pills) { p.t += dt; if (dist2(p, { x: G.px, y: G.py }) < 34 * 34) { p.got = true; const heal = Math.max(1, Math.round(G.maxhp * 0.4)); G.hp = Math.min(G.maxhp, G.hp + heal); floatText(G.px, G.py - 34, '丹药 +' + heal, '#7be382'); burstParts(p.x, p.y, '#7be382', 8); } }
   G.pills = G.pills.filter(p => !p.got && p.t < 60);
+  for (const d of G.itemDrops) { d.t += dt; if (dist2(d, { x: G.px, y: G.py }) < 34 * 34 && (G.items[d.kind] || 0) < 3) { d.got = true; G.items[d.kind]++; floatText(G.px, G.py - 34, (d.kind === 'bomb' ? '轰天雷' : '聚灵葫') + ' ×' + G.items[d.kind], '#ffd94d'); } }
+  G.itemDrops = G.itemDrops.filter(d => !d.got && d.t < 60);
+  if ((G.vacuumT || 0) > 0) G.vacuumT -= dt;
   checkLevel();
   relicTick();
   for (const p of G.parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; }
@@ -1503,6 +1517,7 @@ function render() {
   if (G.cage) { const c = G.cage, cx = c.x + ox + (c.shk > 0 ? rand(-2.5, 2.5) : 0), cy = c.y + oy + (c.shk > 0 ? rand(-1.5, 1.5) : 0); const sim = SPRT_IMG[c.beast]; if (sim && sim.complete && sim.naturalWidth) drawSprImg(sim, cx, cy + 4, 50, false, {}); ctx.strokeStyle = '#c9a86a'; ctx.lineWidth = 2; ctx.strokeRect(cx - 27, cy - 30, 54, 62); ctx.beginPath(); for (let i = -1; i <= 1; i++) { ctx.moveTo(cx + i * 13.5, cy - 30); ctx.lineTo(cx + i * 13.5, cy + 32); } ctx.stroke(); ctx.fillStyle = '#ffd94d'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('解救' + BEASTS[c.beast].name + ' ' + Math.ceil(c.t) + 's', cx, cy - 40); }
   for (const g of G.gems) dGem(g.x + ox, g.y + oy, g.key ? 10 : 7, g.key);
   for (const p of G.pills) { const bob = Math.sin(G.t * 3 + p.x) * 2.5, px2 = p.x + ox, py2 = p.y + oy + bob; const pg = ctx.createRadialGradient(px2, py2, 1, px2, py2, 11); pg.addColorStop(0, 'rgba(255,120,110,0.95)'); pg.addColorStop(0.6, 'rgba(220,50,40,0.9)'); pg.addColorStop(1, 'rgba(220,50,40,0)'); ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px2, py2, 11, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(px2, py2, 6.5, 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(px2 - 2, py2 - 2, 1.8, 0, 7); ctx.fill(); if (p.t > 52) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(G.t * 10); ctx.strokeStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(px2, py2, 13, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; } }
+  for (const d of G.itemDrops) { const bob = Math.sin(G.t * 3 + d.x) * 2.5, dx2 = d.x + ox, dy2 = d.y + oy + bob; ctx.fillStyle = 'rgba(20,16,6,0.92)'; ctx.beginPath(); ctx.arc(dx2, dy2, 12, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.fillStyle = '#ffd94d'; ctx.font = '900 13px serif'; ctx.textAlign = 'center'; ctx.fillText(d.kind === 'bomb' ? '雷' : '葫', dx2, dy2 + 4.5); ctx.textAlign = 'left'; ctx.font = '15px serif'; }
   for (const d of G.decoys) { const dIm = SPRT_IMG.fox; ctx.globalAlpha = 0.45; if (dIm && dIm.complete && dIm.naturalWidth > 0) drawSprImg(dIm, d.x + ox, d.y + oy, 44, G.px < d.x, {}); ctx.globalAlpha = 1; }
   if (G.actives.yuelun) { const lv = G.actives.yuelun, n = 1 + Math.floor(lv / 2), R = (62 + lv * 6) * aArea(); ctx.font = '20px serif'; for (let i = 0; i < n; i++) { const a = (G.orbitA || 0) + i * Math.PI * 2 / n; dMoon(G.px + Math.cos(a) * R + ox, G.py + Math.sin(a) * R + oy, 10, a); } }
   for (const e of G.enemies) {
@@ -1616,6 +1631,7 @@ function render() {
     }
     if (G.relicDrops) for (const d of G.relicDrops) dot(d.x, d.y, '#ffffff', 1.9);
     if (G.pills) for (const p of G.pills) dot(p.x, p.y, '#ff5040', 1.7);
+    if (G.itemDrops) for (const d of G.itemDrops) dot(d.x, d.y, '#ffd94d', 1.8);
     if (G.cage && !G.cage.done) dot(G.cage.x, G.cage.y, '#ff6a8a', 3 + Math.sin(G.t * 6) * 0.8);
     for (const e of G.enemies) if (e.boss && !e.dead) dot(e.x, e.y, '#ff4040', 3.4);
     ctx.strokeStyle = 'rgba(255,255,255,0.38)'; ctx.strokeRect(mx + (G.px - W / 2) * sc, my + (G.py - H / 2) * sc, W * sc, H * sc);
@@ -1643,7 +1659,9 @@ function renderHUD() {
   $('xpFill').style.width = clamp(G.xp / G.xpNext * 100, 0, 100) + '%';
   $('lvTxt').textContent = 'Lv.' + G.level + ' ' + stageDef().name;
   $('ultFill').style.width = G.ult + '%';
-  $('ultBtn').classList.toggle('ready', G.ult >= 100); cdUpdate();
+  $('ultBtn').classList.toggle('ready', G.ult >= 100);
+  { const upd = (b, n) => { if (!b) return; b.classList.toggle('off', n <= 0); const c = b.querySelector('.cnt'); if (c) { c.style.display = n > 0 ? 'block' : 'none'; c.textContent = n; } }; upd($('btnBomb'), G.items.bomb || 0); upd($('btnVac'), G.items.vac || 0); }
+  cdUpdate();
   $('clock').textContent = fmtTime(900 - G.t);
   $('infoLine').textContent = '击杀 ' + G.kills + ' · 灵石 ' + G.stones + ' · 钥匙 ' + G.keys + ' · ' + MAPS[G.map].name;
   if (G.boss) { $('bossWrap').style.display = 'block'; $('bossName').textContent = G.boss.name; $('bossFill').style.width = clamp(G.boss.hp / G.boss.maxhp * 100, 0, 100) + '%'; }
@@ -1706,6 +1724,7 @@ function adCountToday() { return safeLS.get('shj_ad_day') === adDayKey() ? parse
 function simulateAd(cb) { const o = $('adOv'); o.classList.remove('hidden'); setTimeout(() => { o.classList.add('hidden'); if (cb) cb(); }, 900); }
 // ===== 主菜单 =====
 function renderStart() {
+  { const b1 = $('btnBomb'), b2 = $('btnVac'); if (b1) b1.style.display = 'none'; if (b2) b2.style.display = 'none'; }
   const freshAchv = checkAchv();
   if (!store.owned.includes(selBeast)) selBeast = 'zheng';
   $('walletTxt').textContent = store.stones + (store.relics.length ? ' · 遗物 ' + store.relics.length + '/4' : '');
@@ -1766,7 +1785,7 @@ function renderStart() {
   });
 }
 // ===== 流程 =====
-$('btnStart').addEventListener('click', () => { setTimeout(refreshSkillBar, 60); maybeLandHint();
+$('btnStart').addEventListener('click', () => { setTimeout(refreshSkillBar, 60); maybeLandHint(); $('btnBomb').style.display = 'block'; $('btnVac').style.display = 'block';
   G = newGame(); G.running = true;
   G.maxhp = aMaxHp(); G.hp = G.maxhp;
   G.shopPierce = store.unlocks.includes('dinghai') ? 1 : 0;
@@ -1782,6 +1801,11 @@ $('btnStart').addEventListener('click', () => { setTimeout(refreshSkillBar, 60);
   $('hud').style.display = 'block'; $('topInfo').style.display = 'block'; $('ultBtn').style.display = 'block';
   banner('🌋 ' + MAPS[selMap].name + ' · 活过15分钟，渡劫飞升！', 2200);
 });
+function useItem(kind) { if (!G || G.over || G.paused || (G.items[kind] || 0) <= 0) return; G.items[kind]--;
+  if (kind === 'bomb') { G.shake = Math.max(G.shake || 0, 10); G.freezeT = Math.max(G.freezeT || 0, 0.04); G.pillars.push({ x: G.px, y: G.py, t: 0.5, life: 0.5, col: '#ffd94d', w: 70 }); addRing(G.px, G.py, 270, '#ffd94d'); addRing(G.px, G.py, 170, '#ff9a3d'); const bd = 130 * aDmgMul(); for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < 270 * 270) hitEnemy(e, bd, { status: 'burn', knock: 26 }); floatText(G.px, G.py - 44, '轰天雷！', '#ffd94d'); }
+  else { G.vacuumT = 1.6; addRing(G.px, G.py, 120, '#7be382'); floatText(G.px, G.py - 44, '聚灵葫 · 万珠归巢！', '#7be382'); } }
+$('btnBomb').addEventListener('click', () => useItem('bomb'));
+$('btnVac').addEventListener('click', () => useItem('vac'));
 $('btnRevive').addEventListener('click', () => {
   if (G.extraRevives > 0) { G.extraRevives--; } else { G.revived = true; }
   G.over = false; G.paused = false; G.running = true;
