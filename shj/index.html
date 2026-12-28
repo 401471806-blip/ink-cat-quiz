@@ -81,7 +81,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
   <div class="bar-row"><span id="ultIco">🔥</span><div class="bar"><div id="ultFill"></div></div><span id="ultTxt">大招</span></div>
 </div>
 <div id="skillBar"></div>
-<style>#rotWrap { position: fixed; inset: 0; } #rotWrap.rot { inset: auto; left: 100vw; top: 0; width: 100vh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; } #btnLand { position: fixed; right: 10px; top: 118px; z-index: 46; background: rgba(10,10,16,0.72); color: #ffd94d; border: 1px solid rgba(217,164,65,0.6); border-radius: 9px; padding: 6px 10px; font-size: 13px; } #landHint { position: fixed; top: 11%; left: 50%; transform: translateX(-50%); z-index: 60; background: rgba(10,10,18,0.90); border: 1px solid rgba(217,164,65,0.75); border-radius: 12px; padding: 10px 14px; color: #ffe9a8; display: none; gap: 10px; align-items: center; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.5); white-space: nowrap; } #landHint button { border-radius: 8px; padding: 5px 10px; font-size: 13px; border: 1px solid rgba(217,164,65,0.6); background: rgba(217,164,65,0.16); color: #ffd94d; } #landHint #lhGo { background: #d9a441; color: #181206; font-weight: 700; } .card .gn { color: #9fe8b0; font-size: 11px; margin-top: 3px; }</style>
+<style>#rotWrap { position: fixed; inset: 0; } #rotWrap.rot { inset: auto; left: 100vw; top: 0; width: 100vh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; } #btnLand { position: fixed; right: 10px; top: 118px; z-index: 46; background: rgba(10,10,16,0.72); color: #ffd94d; border: 1px solid rgba(217,164,65,0.6); border-radius: 9px; padding: 6px 10px; font-size: 13px; } #landHint { position: fixed; top: 11%; left: 50%; transform: translateX(-50%); z-index: 60; background: rgba(10,10,18,0.90); border: 1px solid rgba(217,164,65,0.75); border-radius: 12px; padding: 10px 14px; color: #ffe9a8; display: none; gap: 10px; align-items: center; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.5); white-space: nowrap; } #landHint button { border-radius: 8px; padding: 5px 10px; font-size: 13px; border: 1px solid rgba(217,164,65,0.6); background: rgba(217,164,65,0.16); color: #ffd94d; } #landHint #lhGo { background: #d9a441; color: #181206; font-weight: 700; } .card .gn { color: #9fe8b0; font-size: 11px; margin-top: 3px; } .card .tg { font-size: 10px; border: 1px solid; border-radius: 6px; padding: 0 4px; margin-left: 5px; vertical-align: 2px; white-space: nowrap; } .card .af { font-size: 11px; color: #b9c4d6; margin-top: 3px; line-height: 1.5; } .card .af b { color: #ffd94d; font-weight: 600; } .card .af .no { color: #66707e; }</style>
 <div id="topInfo" style="display:none"><span class="big" id="clock">15:00</span><br><span id="infoLine"></span></div>
 <div id="bossWrap"><div id="bossName"></div><div class="bar"><div id="bossFill"></div></div></div>
 <div id="banner"></div>
@@ -91,7 +91,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 
 <div class="overlay" id="startOv">
   <h1>山海经幸存者</h1>
-  <div class="sub">V3.17.1 · 进化可感版 · 15分钟三段劫</div>
+  <div class="sub">V3.18 · 技能分类版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
   <div class="beastrow" id="beastRow"></div>
@@ -825,7 +825,7 @@ function activesTick(dt) {
 }
 function fireActive(id, lv) {
   const P = { x: G.px, y: G.py }, dm = aDmgMul();
-  if (id === 'yujian') { const t = nearestEnemy(P.x, P.y, 460); if (!t) return; for (let i = 0; i < lv; i++) { const a = rand(0, Math.PI * 2); G.projs.push({ x: P.x, y: P.y, vx: Math.cos(a)*340, vy: Math.sin(a)*340, dmg: 14*dm, r: 10, life: 1.6, pierce: 0, emo:'🗡️', homing: true }); } }
+  if (id === 'yujian') { const t = nearestEnemy(P.x, P.y, 460); if (!t) return; for (let i = 0; i < lv; i++) { const a = rand(0, Math.PI * 2); G.projs.push({ x: P.x, y: P.y, vx: Math.cos(a)*340*aProjSpd(), vy: Math.sin(a)*340*aProjSpd(), dmg: 14*dm, r: 10, life: 1.6, pierce: 0, emo:'🗡️', homing: true }); } }
   else if (id === 'dilie') { const R = (95 + lv * 12) * aArea(); for (const e of [...G.enemies]) if (dist2(P, e) < R * R) hitEnemy(e, 20 * lv * dm * 0.5, { knock: 26 }); addCrack(P.x, P.y, R); addRing(P.x, P.y, R, '#d9a05a'); }
   else if (id === 'jianqi') { const t = nearestEnemy(P.x, P.y, 460); if (!t) return; const a = Math.atan2(t.y - P.y, t.x - P.x); G.projs.push({ x: P.x, y: P.y, vx: Math.cos(a)*430*aProjSpd(), vy: Math.sin(a)*430*aProjSpd(), dmg: 17*lv*dm*0.55, r: 15, life: 0.9, pierce: 99, emo:'crescent' }); }
   else if (id === 'xuanfeng') { const R = (105 + lv * 10) * aArea(); for (const e of [...G.enemies]) if (dist2(P, e) < R * R) hitEnemy(e, 16 * lv * dm * 0.5, { knock: 8 }); G.spinT = 0.7; addRing(P.x, P.y, R, '#9fe8ff'); }
@@ -1038,6 +1038,13 @@ function showLevelUp() {
   drawCards();
   $('lvOv').classList.remove('hidden');
 }
+const ACT_CAT = { yujian: '投射物', jianqi: '投射物', huixuan: '投射物', dilie: '范围', xuanfeng: '范围', hanbing: '范围', wuse: '范围', tianhuo: '持续场', duzhang: '持续场', luoxing: '天降', thunder: '天降', liansuo: '连锁', yuelun: '绕身' };
+const CAT_COLOR = { '投射物': '#7ae2ff', '范围': '#ffb066', '持续场': '#a8e063', '天降': '#ffe97a', '连锁': '#c9a0ff', '绕身': '#f2a0ff' };
+const PASS_AFFECTS = { p_str: 'ALL', p_agi: 'ALL', p_crit: 'ALL', p_critd: 'ALL', p_armorpen: 'ALL', p_cd: 'ALLCD', p_multi: 'BASIC', p_con: 'N:生存向，不影响主动', p_revive: 'N:生存向，不影响主动', p_per: 'N:拾取范围，不影响主动', p_cha: 'N:异兽向（魅惑/灵石），不影响通用主动', p_area: ['dilie', 'xuanfeng', 'hanbing', 'tianhuo', 'duzhang', 'luoxing', 'yuelun'], p_dur: ['hanbing', 'duzhang', 'tianhuo'], p_spd2: ['jianqi', 'huixuan', 'yujian'], p_int: ['hanbing'], abnorm: ['hanbing'] };
+function catChip(p) { const kid = (p.id || '').replace(/^(act_|pas_)/, ''); const cat = ACT_CAT[kid]; if (!cat || p.id.indexOf('act_') !== 0) return ''; return '<span class="tg" style="border-color:' + CAT_COLOR[cat] + ';color:' + CAT_COLOR[cat] + '">' + cat + '</span>'; }
+function affectsHTML(p) { if (p.id.indexOf('pas_') !== 0) return ''; const kid = p.id.replace(/^pas_/, ''); if (kid.indexOf('t_') === 0) return '<div class="af">影响：<b>本兽普攻 · 招牌技</b></div>'; const A = PASS_AFFECTS[kid]; if (!A) return ''; const nm = id => (GACT[id] ? GACT[id].name : id); let extra = ''; if (kid === 'p_int') extra = ' · <b>大招</b>'; if (kid === 'abnorm') extra = ' · 普攻/招牌的异常'; if (kid === 'p_dur') extra = ' · 异常时长';
+  if (typeof A === 'string') { if (A === 'ALL' || A === 'ALLCD') { const os = Object.keys(G.actives); return '<div class="af">影响：<b>' + (A === 'ALL' ? '全部主动' : '全部主动（月轮除外）') + '</b>' + (os.length ? ' · 已学：' + os.map(nm).join('、') : ' · 尚未学主动') + '</div>'; } if (A === 'BASIC') return '<div class="af">影响：<b>普攻</b>（投射物数量）</div>'; return '<div class="af">影响：<span class="no">' + A.slice(2) + '</span></div>'; }
+  return '<div class="af">影响：' + A.map(id => G.actives[id] ? '<b>' + nm(id) + '</b>' : '<span class="no">' + nm(id) + '（未学）</span>').join(' · ') + extra + '</div>'; }
 function gainText(p) { const kid = (p.id || '').replace(/^(act_|pas_)/, ''); if (p.evo) return '形态进化：外形、招牌与大招特效强化，生命+30'; if (p.fusion) return '融合：技能形态质变'; if (p.id === 'basic') return '每级：普攻伤害提升'; if (p.id === 'sig') return '每级：招牌技伤害/数量提升'; const GAINS = { yujian: '+1柄飞剑', dilie: '伤害与范围提升', jianqi: '伤害提升', yuelun: '伤害提升，每2级+1枚月轮', xuanfeng: '伤害与范围提升', hanbing: '伤害与范围提升', tianhuo: '+1片火雨', duzhang: '范围、时长与毒伤提升', luoxing: '伤害提升', huixuan: '伤害提升', liansuo: '+1段跳跃', thunder: '伤害提升', wuse: '全屏伤害' }; if (kid in GAINS) return '每级：' + GAINS[kid]; if (p.id.indexOf('pas_') === 0 && p.max) return '可叠 ' + p.max + ' 级'; return ''; }
 function drawCards() {
   const box = $('lvCards'); box.innerHTML = '';
@@ -1049,7 +1056,7 @@ function drawCards() {
   curCards.forEach(p => {
     const d = document.createElement('div');
     d.className = 'card' + (p.gold ? ' evo' : '') + (p.name.indexOf('Lv.') >= 0 ? ' up' : '');
-    d.innerHTML = '<div class="emo">' + iconFor(p) + '</div><div class="nm">' + p.name + '</div><div class="ds">' + p.desc + '</div>' + (gainText(p) ? '<div class="gn">' + gainText(p) + '</div>' : '');
+    d.innerHTML = '<div class="emo">' + iconFor(p) + '</div><div class="nm">' + p.name + catChip(p) + '</div><div class="ds">' + p.desc + '</div>' + (gainText(p) ? '<div class="gn">' + gainText(p) + '</div>' : '') + affectsHTML(p);
     d.onclick = () => { applyCard(p); refreshSkillBar(); $('lvOv').classList.add('hidden'); G.paused = false; };
     box.appendChild(d);
   });
@@ -1269,7 +1276,7 @@ function endGame(win) {
   G.over = true; G.running = false;
   renderEnd(win);
 }
-function refreshSkillBar() { const bar = $('skillBar'); if (!bar) return; if (!G || G.over) { bar.style.display = 'none'; return; } let h = ''; for (const id in G.actives) if (ICON_URL[id]) h += '<span class="sk"><img src="' + ICON_URL[id] + '"><b>' + G.actives[id] + '</b></span>'; for (const id in G.passes) if (ICON_URL[id]) h += '<span class="sk pas"><img src="' + ICON_URL[id] + '"><b>' + G.passes[id] + '</b></span>'; bar.innerHTML = h; bar.style.display = h ? 'flex' : 'none'; }
+function refreshSkillBar() { const bar = $('skillBar'); if (!bar) return; if (!G || G.over) { bar.style.display = 'none'; return; } let h = ''; for (const id in G.actives) if (ICON_URL[id]) h += '<span class="sk" style="border:1px solid ' + (CAT_COLOR[ACT_CAT[id]] || '#8a6d1f') + '"><img src="' + ICON_URL[id] + '"><b>' + G.actives[id] + '</b></span>'; for (const id in G.passes) if (ICON_URL[id]) h += '<span class="sk pas"><img src="' + ICON_URL[id] + '"><b>' + G.passes[id] + '</b></span>'; bar.innerHTML = h; bar.style.display = h ? 'flex' : 'none'; }
 function renderEnd(win) { const sb = $('skillBar'); if (sb) sb.style.display = 'none';
   const pay = settle(win);
   if (win) { const nx = MAPS[G.map].next; if (nx && !store.maps.includes(nx)) { const ms = store.maps; ms.push(nx); store.maps = ms; } if (!store.clears.includes(G.map)) { const cs = store.clears; cs.push(G.map); store.clears = cs; } G.st.clears++; }
