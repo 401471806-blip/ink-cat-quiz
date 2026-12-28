@@ -81,7 +81,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 
 <div class="overlay" id="startOv">
   <h1>山海经幸存者</h1>
-  <div class="sub">V3.7.1 · 豹子清除版 · 15分钟三段劫</div>
+  <div class="sub">V3.7.2 · 兜底清除版 · 15分钟三段劫</div>
   <div class="wallet">💠 灵石 <span id="walletTxt">0</span></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
   <div class="beastrow" id="beastRow"></div>
@@ -1048,7 +1048,7 @@ function render() {
   ctx.fillText('🌀', pts.portalB.x + ox, pts.portalB.y + oy + 10);
   for (const r of G.relicDrops) { ctx.font = '26px serif'; ctx.fillText('📜', r.x + ox, r.y + oy + 9); }
   for (const g of G.gems) { ctx.font = g.key ? '20px serif' : '13px serif'; ctx.fillText(g.key ? '🔑' : '💠', g.x + ox, g.y + oy + 5); }
-  for (const d of G.decoys) { ctx.globalAlpha = 0.45; ctx.font = '26px serif'; ctx.fillText('🦊', d.x + ox, d.y + oy + 9); ctx.globalAlpha = 1; }
+  for (const d of G.decoys) { const dIm = SPRT_IMG.fox; ctx.globalAlpha = 0.45; if (dIm && dIm.complete && dIm.naturalWidth > 0) drawSprImg(dIm, d.x + ox, d.y + oy, 44, G.px < d.x, {}); ctx.globalAlpha = 1; }
   if (G.actives.yuelun) { const lv = G.actives.yuelun, n = 1 + Math.floor(lv / 2), R = (62 + lv * 6) * aArea(); ctx.font = '20px serif'; for (let i = 0; i < n; i++) { const a = (G.orbitA || 0) + i * Math.PI * 2 / n; ctx.fillText('🌙', G.px + Math.cos(a) * R + ox, G.py + Math.sin(a) * R + oy + 7); } }
   for (const e of G.enemies) {
     if (e.hitT > 0) ctx.globalAlpha = 0.55;
@@ -1061,10 +1061,8 @@ function render() {
       if (e.kind === 'gudiao') { eOpt.sy = 1 + Math.sin(G.t * 13 + (e.seed || 0)) * 0.13; eOpt.bob = Math.sin(G.t * 3 + (e.seed || 0)) * 3; }
       drawSprImg(eIm, e.x + ox, e.y + oy, e.boss ? 128 : e.r * 3.1, G.px < e.x, eOpt);
     } else {
-      ctx.font = (e.boss ? 62 : e.r + 14) + 'px serif';
-      let emo = e.emo;
-      if (e.charmT > 0) emo = '💜'; else if (e.frostT > 0) emo = '❄️';
-      ctx.fillText(emo, e.x + ox, e.y + oy + (e.r + 8));
+      ctx.fillStyle = '#14161d'; ctx.strokeStyle = 'rgba(217,164,65,0.5)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(e.x + ox, e.y + oy, e.r, 0, 7); ctx.fill(); ctx.stroke();
     }
     ctx.globalAlpha = 1;
     ctx.font = '11px serif';
@@ -1103,9 +1101,6 @@ function render() {
     ctx.restore();
     ctx.strokeStyle = G.stage === 2 ? '#ffe97a' : '#d9a441'; ctx.lineWidth = G.stage === 2 ? 4 : 3;
     ctx.beginPath(); ctx.arc(cxp, cyp, R, 0, 7); ctx.stroke();
-  } else if (!sprDrawn) {
-    ctx.font = sd.size + 16 + 'px serif';
-    ctx.fillText(sd.emo, G.px + ox, G.py + oy + (sd.size + 10) / 2);
   }
   ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(G.px - 24 + ox, G.py - sd.size - 16 + oy, 48, 6);
   ctx.fillStyle = '#e86a4e'; ctx.fillRect(G.px - 24 + ox, G.py - sd.size - 16 + oy, 48 * clamp(G.hp / G.maxhp, 0, 1), 6);
