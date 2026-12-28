@@ -91,7 +91,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 
 <div class="overlay" id="startOv">
   <h1>山海经幸存者</h1>
-  <div class="sub">V3.16.2 · 横屏全图版 · 15分钟三段劫</div>
+  <div class="sub">V3.16.3 · 横屏全图版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
   <div class="beastrow" id="beastRow"></div>
@@ -1312,7 +1312,7 @@ function render() {
   if (!G) return;
   const camX = clamp(G.px - W / 2, 0, Math.max(0, WORLD - W)), camY = clamp(G.py - H / 2, 0, Math.max(0, WORLD - H));
   const shX = G.shake > 3 ? rand(-G.shake, G.shake) / 3 : 0, shY = G.shake > 3 ? rand(-G.shake, G.shake) / 3 : 0;
-  const ox = -camX + shX, oy = -camY + shY;
+  const ox = Math.round((-camX + shX) * DPR) / DPR, oy = Math.round((-camY + shY) * DPR) / DPR;
   if (!window._inkPat) {
     const pc = document.createElement('canvas'); pc.width = pc.height = 256;
     const pg = pc.getContext('2d');
@@ -1322,8 +1322,8 @@ function render() {
     window._inkPat = pc;
   }
   const gIm = GROUND_IMG[G.map];
-  if (gIm && gIm.complete && gIm.naturalWidth) { const T = 720; const pat2 = ctx.createPattern(gIm, 'repeat'); ctx.save(); ctx.translate(ox % T, oy % T); ctx.fillStyle = pat2; ctx.fillRect(-T, -T, W + T * 2, H + T * 2); ctx.restore(); }
-  else { ctx.save(); ctx.globalAlpha = 0.32; const pat = ctx.createPattern(window._inkPat, 'repeat'); ctx.translate(ox % 256, oy % 256); ctx.fillStyle = pat; ctx.fillRect(-256, -256, W + 512, H + 512); ctx.restore(); }
+  if (gIm && gIm.complete && gIm.naturalWidth) { const T = 720; if (window._gPatIm !== gIm) { window._gPat = ctx.createPattern(gIm, 'repeat'); window._gPatIm = gIm; } const pat2 = window._gPat; ctx.save(); ctx.translate(ox % T, oy % T); ctx.fillStyle = pat2; ctx.fillRect(-T, -T, W + T * 2, H + T * 2); ctx.restore(); }
+  else { ctx.save(); ctx.globalAlpha = 0.32; if (!window._inkPatObj) window._inkPatObj = ctx.createPattern(window._inkPat, 'repeat'); const pat = window._inkPatObj; ctx.translate(ox % 256, oy % 256); ctx.fillStyle = pat; ctx.fillRect(-256, -256, W + 512, H + 512); ctx.restore(); }
   ctx.strokeStyle = 'rgba(200,220,255,0.5)'; ctx.lineWidth = 6; ctx.strokeRect(ox, oy, WORLD, WORLD);
   ctx.strokeStyle = 'rgba(190,205,235,0.13)'; ctx.lineWidth = 46; ctx.strokeRect(ox + 20, oy + 20, WORLD - 40, WORLD - 40);
   ctx.strokeStyle = 'rgba(190,205,235,0.10)'; ctx.lineWidth = 110; ctx.strokeRect(ox + 52, oy + 52, WORLD - 104, WORLD - 104);
@@ -1460,7 +1460,7 @@ function renderHUD() {
 function loop(ts) {
   requestAnimationFrame(loop);
   if (!G) { render(); return; }
-  const dt = Math.min(0.05, (ts - G.lastTs) / 1000 || 0.016);
+  const dt = Math.min(0.034, (ts - G.lastTs) / 1000 || 0.016);
   G.lastTs = ts;
   if (G.running && !G.paused && !G.over) update(dt);
   render();
