@@ -95,7 +95,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 <div class="overlay" id="startOv">
   <h1>大荒有兽</h1>
   <div class="sub">山海经异兽 · 渡劫幸存者</div>
-  <div class="sub">V3.36 · 异常实效版 · 15分钟三段劫</div>
+  <div class="sub">V3.37 · 大地图滚动+降初始版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div style="margin:6px 0 2px"><button class="bigbtn" id="btnAdStone" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdGuide" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdTrial" style="font-size:13px;padding:7px 13px"></button></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
@@ -159,7 +159,7 @@ const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
 const dist2 = (a, b) => { const dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; };
 const rand = (a, b) => a + Math.random() * (b - a);
-const WORLD = 3200;
+const WORLD = 5600;
 const memStore = {};
 const safeLS = { get(k) { try { return localStorage.getItem(k); } catch(e) { return (k in memStore) ? memStore[k] : null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch(e) { memStore[k] = v; } } };
 const store = {
@@ -257,35 +257,35 @@ function drawSprImg(im, x, y, h, flip, o) {
 const BEASTS = {
   zheng: { name:'狰', status:'bleed', statusName:'流血', growthPer:0.06, growthCap:0.30,
     stages:[ { name:'狰', emo:'🐆', size:30, dmg:1, spd:1 }, { name:'穷奇', emo:'🐅', size:38, dmg:1.5, spd:1.05 }, { name:'穷奇·吞天', emo:'🦁', size:47, dmg:2.2, spd:1.1 } ],
-    attr:{ str:11, agi:9, con:9, int:5, per:6, cha:4 },
+    attr:{ str:9, agi:7, con:7, int:3, per:4, cha:3 },
     atkName:'利爪', passive:'爪击概率流血，可叠3层', ultName:'兽元咆哮', sigName:'扑杀' },
   fox: { name:'九尾狐', status:'charm', statusName:'魅惑', growthPer:0.05, growthCap:0.25,
     stages:[ { name:'九尾狐', emo:'🦊', size:28, dmg:0.9, spd:1.08 }, { name:'九尾天狐', emo:'🦊', size:36, dmg:1.4, spd:1.12 }, { name:'天狐·绝代', emo:'🦊', size:45, dmg:2.1, spd:1.15 } ],
-    attr:{ str:6, agi:10, con:6, int:10, per:8, cha:12 },
+    attr:{ str:4, agi:8, con:4, int:8, per:6, cha:10 },
     atkName:'狐火', passive:'狐火概率魅惑，怪自相残杀', ultName:'魅惑众生', sigName:'影爆' },
   bifang: { name:'毕方', status:'burn', statusName:'燃烧', growthPer:0.06, growthCap:0.30,
     stages:[ { name:'毕方', emo:'🦩', size:28, dmg:0.95, spd:1.05 }, { name:'朱雀', emo:'🦚', size:37, dmg:1.45, spd:1.08 }, { name:'朱雀·焚天', emo:'🐦‍🔥', size:46, dmg:2.15, spd:1.1 } ],
-    attr:{ str:7, agi:9, con:7, int:11, per:7, cha:6 },
+    attr:{ str:5, agi:7, con:5, int:9, per:5, cha:4 },
     atkName:'火羽', passive:'弹幕概率点燃，移动留火径', ultName:'燎原天火', sigName:'羽扇' },
   baize: { name:'白泽', status:'cond', statusName:'导电', growthPer:0.05, growthCap:0.25,
     stages:[ { name:'白泽', emo:'', size:30, dmg:1, spd:1 }, { name:'通灵白泽', emo:'', size:38, dmg:1.5, spd:1.03 }, { name:'白泽·天机', emo:'', size:47, dmg:2.2, spd:1.06 } ],
-    attr:{ str:7, agi:8, con:8, int:12, per:10, cha:7 },
+    attr:{ str:5, agi:6, con:6, int:10, per:8, cha:5 },
     atkName:'雷链', passive:'雷电概率导电，连锁跳跃', ultName:'万雷天牢', sigName:'天雷引' },
   qilin: { name:'麒麟', status:'luck', statusName:'祥瑞', growthPer:0.05, growthCap:0.25,
     stages:[ { name:'麒麟', emo:'', size:30, dmg:0.95, spd:1.02 }, { name:'玉麒麟', emo:'', size:38, dmg:1.45, spd:1.05 }, { name:'麒麟·瑞世', emo:'', size:47, dmg:2.1, spd:1.08 } ],
-    attr:{ str:7, agi:8, con:9, int:8, per:7, cha:13 },
+    attr:{ str:5, agi:6, con:7, int:6, per:5, cha:11 },
     atkName:'瑞光', passive:'灵石收益+25%，瑞光概率祥瑞标记', ultName:'麒麟赐福', sigName:'瑞气东来' },
   kunpeng: { name:'鲲鹏', status:'wind', statusName:'风蚀', growthPer:0.05, growthCap:0.25,
     stages:[ { name:'鲲鹏', emo:'', size:34, dmg:1, spd:1.06 }, { name:'鲲鹏·扶摇', emo:'', size:44, dmg:1.5, spd:1.1 }, { name:'鲲鹏·垂天', emo:'', size:56, dmg:2.2, spd:1.12 } ],
-    attr:{ str:8, agi:10, con:9, int:9, per:9, cha:6 },
+    attr:{ str:6, agi:8, con:7, int:7, per:7, cha:4 },
     atkName:'风刃', passive:'风刃概率风蚀，怪被卷向你', ultName:'鲲鹏展翅', sigName:'扶摇' },
   taotie: { name:'饕餮', status:'devour', statusName:'吞噬', growthPer:0.05, growthCap:0.25,
     stages:[ { name:'饕餮', emo:'', size:33, dmg:1.05, spd:0.95 }, { name:'饕餮·盛宴', emo:'', size:43, dmg:1.55, spd:0.98 }, { name:'饕餮·吞天', emo:'', size:54, dmg:2.25, spd:1 } ],
-    attr:{ str:11, agi:6, con:12, int:5, per:6, cha:4 },
+    attr:{ str:9, agi:4, con:10, int:3, per:4, cha:3 },
     atkName:'噬咬', passive:'咬中概率标记，击杀标记怪回血', ultName:'饕餮盛宴', sigName:'吞天' },
   xuangui: { name:'玄龟', status:'slow', statusName:'镇压', growthPer:0.06, growthCap:0.30,
     stages:[ { name:'玄龟', emo:'', size:34, dmg:1.1, spd:0.82 }, { name:'玄龟·负屃', emo:'', size:42, dmg:1.6, spd:0.85 }, { name:'玄武·镇世', emo:'', size:52, dmg:2.3, spd:0.88 } ],
-    attr:{ str:10, agi:4, con:14, int:6, per:5, cha:5 },
+    attr:{ str:8, agi:3, con:12, int:4, per:3, cha:3 },
     atkName:'龟甲撞', passive:'受击反伤，撞击概率镇压减速', ultName:'玄武镇世', sigName:'龟甲震' }
 };
 const MAPS = {
@@ -509,14 +509,14 @@ const FUSIONS = [
 ];
 function makePoints() {
   return {
-    veins: [ {x:560,y:560,cd:0}, {x:2640,y:800,cd:0}, {x:1600,y:2640,cd:0} ],
-    springs: [ {x:2720,y:2533,pool:200}, {x:480,y:2000,pool:200} ],
-    grass: [ {x:933,y:1200,r:173}, {x:2267,y:2000,r:173}, {x:1600,y:667,r:147}, {x:800,y:2533,r:147}, {x:2467,y:1400,r:133} ],
-    altar: { x:1600, y:1600, cd:0 },
-    chests: [ {x:667,y:1467,opened:false}, {x:2533,y:400,opened:false}, {x:2000,y:2800,opened:false} ],
-    miasma: { x:1133, y:2067, r:307 },
-    steles: [ {x:333,y:333,used:false}, {x:2867,y:2867,used:false}, {x:2800,y:1067,used:false} ],
-    portalA: { x:267, y:2933 }, portalB: { x:2200, y:200 }
+    veins: [ {x:980,y:980,cd:0}, {x:4620,y:1400,cd:0}, {x:2800,y:4620,cd:0} ],
+    springs: [ {x:4760,y:4433,pool:200}, {x:840,y:3500,pool:200} ],
+    grass: [ {x:1633,y:2100,r:225}, {x:3967,y:3500,r:225}, {x:2800,y:1167,r:191}, {x:1400,y:4433,r:191}, {x:4317,y:2450,r:173} ],
+    altar: { x:2800, y:2800, cd:0 },
+    chests: [ {x:1167,y:2567,opened:false}, {x:4433,y:700,opened:false}, {x:3500,y:4900,opened:false} ],
+    miasma: { x:1983, y:3617, r:399 },
+    steles: [ {x:583,y:583,used:false}, {x:5017,y:5017,used:false}, {x:4900,y:1867,used:false} ],
+    portalA: { x:467, y:5133 }, portalB: { x:3850, y:350 }
   };
 }
 
@@ -525,7 +525,7 @@ function makeDecor() {
   const bag = []; for (const [tp, wgt] of mix) for (let i = 0; i < wgt; i++) bag.push(tp);
   const HGT = { rock: [62, 94], deadtree: [104, 142], bones: [64, 96], grass: [44, 66], peach: [108, 146], pine: [102, 140] };
   const out = [];
-  for (let i = 0; i < 60; i++) { const tp = bag[Math.floor(Math.random() * bag.length)]; out.push({ x: rand(90, WORLD - 90), y: rand(90, WORLD - 90), img: 'prop-' + tp, h: rand(HGT[tp][0], HGT[tp][1]) }); }
+  for (let i = 0; i < 160; i++) { const tp = bag[Math.floor(Math.random() * bag.length)]; out.push({ x: rand(90, WORLD - 90), y: rand(90, WORLD - 90), img: 'prop-' + tp, h: rand(HGT[tp][0], HGT[tp][1]) }); }
   out.sort((a, b) => a.y - b.y);
   return out;
 }
@@ -550,7 +550,7 @@ function newGame() {
   return {
     running:false, paused:false, over:false, t:0, lastTs:0,
     map: selMap, pts: makePoints(),
-    px:1600, py:1733, hp:110, maxhp:110, level:1, xp:0, xpNext:8,
+    px:WORLD/2, py:WORLD/2+133, hp:110, maxhp:110, level:1, xp:0, xpNext:8,
     kills:0, stones:0, keys:0, paidOut:0, revived:false, extraRevives:0, face:1,
     beast: selBeast, stage:0, evoReady:0,
     attr: Object.assign({}, b.attr), growth:0,
@@ -668,7 +668,7 @@ function playerInGrass() { return G.pts.grass.some(g => dist2({x:G.px,y:G.py}, g
 // ===== 普攻 =====
 function basicAttack(dt) {
   G.atkT -= dt;
-  let rate = (G.beast === 'zheng' ? 0.42 : (G.beast === 'fox' ? 0.5 : (G.beast === 'baize' ? 0.62 : (G.beast === 'qilin' ? 0.52 : (G.beast === 'xuangui' ? 0.85 : (G.beast === 'kunpeng' ? 0.5 : (G.beast === 'taotie' ? 0.6 : 0.55))))))) / aRateMul() / (1 + G.stage * 0.12);
+  let rate = (G.beast === 'zheng' ? 0.58 : (G.beast === 'fox' ? 0.68 : (G.beast === 'baize' ? 0.82 : (G.beast === 'qilin' ? 0.7 : (G.beast === 'xuangui' ? 1.05 : (G.beast === 'kunpeng' ? 0.68 : (G.beast === 'taotie' ? 0.8 : 0.74))))))) / aRateMul() / (1 + G.stage * 0.12);
   if ((G.hasteT || 0) > 0) rate *= 0.72;
   if (G.beast === 'zheng' && G.enemies.some(e => !e.dead && e.bleeds && e.bleeds.length > 0)) rate /= (1 + (G.passes.t_xienu || 0) * 0.08);
   if (G.atkT > 0) return;
@@ -1145,16 +1145,19 @@ let joyVec = { x: 0, y: 0 };
 const keysDown = {};
 function spawnTick(dt) {
   G.spawnT -= dt;
-  const interval = Math.max(0.36, 1.3 - G.t * 0.0013) * (playerInMiasma() ? 0.6 : 1);
-  if (G.spawnT <= 0 && G.enemies.length < 170) {
+  const interval = Math.max(0.28, 0.95 - G.t * 0.0015) * (playerInMiasma() ? 0.6 : 1);
+  if (G.spawnT <= 0 && G.enemies.length < 240) {
     G.spawnT = interval;
-    const a = rand(0, Math.PI * 2), d = rand(430, 560);
-    const x = clamp(G.px + Math.cos(a) * d, 30, WORLD - 30), y = clamp(G.py + Math.sin(a) * d, 30, WORLD - 30);
-    const roll = Math.random();
-    { let kind = roll < 0.42 ? 'hunter' : (roll < 0.72 ? 'sword' : 'gudiao'); const r2 = Math.random();
+    const batch = G.t > 300 ? 2 : 1;
+    for (let bi = 0; bi < batch; bi++) {
+      const a = rand(0, Math.PI * 2), d = rand(430, 560);
+      const x = clamp(G.px + Math.cos(a) * d, 30, WORLD - 30), y = clamp(G.py + Math.sin(a) * d, 30, WORLD - 30);
+      const roll = Math.random();
+      let kind = roll < 0.42 ? 'hunter' : (roll < 0.72 ? 'sword' : 'gudiao'); const r2 = Math.random();
       if (G.t > 90 && r2 < 0.16) kind = 'wolf'; else if (G.t > 200 && r2 > 0.86) kind = 'crow'; else if (G.t > 330 && r2 > 0.94) kind = 'rhino';
       if (G.t > 240 && roll < 0.05) kind = 'tianbing';
-      spawnEnemy(kind, x, y); }
+      spawnEnemy(kind, x, y);
+    }
   }
 }
 function update(dt) {
