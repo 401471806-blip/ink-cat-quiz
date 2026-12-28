@@ -91,7 +91,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 
 <div class="overlay" id="startOv">
   <h1>山海经幸存者</h1>
-  <div class="sub">V3.28 · 广告位版 · 15分钟三段劫</div>
+  <div class="sub">V3.29 · 试玩修正版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div style="margin:6px 0 2px"><button class="bigbtn" id="btnAdStone" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdGuide" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdTrial" style="font-size:13px;padding:7px 13px"></button></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
@@ -596,7 +596,7 @@ function activeSlots() { return Object.keys(G.actives).length; }
 function passiveSlots() { return Object.keys(G.passes).length; }
 // ===== 敌人与伤害 =====
 function spawnEnemy(kind, x, y) {
-  const t = G.t / 60, base = 1 + t * 0.55;
+  const t = G.t / 60, base = 1 + t * 0.42;
   let e;
   if (kind === 'hunter') e = { kind, emo:'🥷', dex:'hunter', hp:16*base, spd:rand(52,66), dmg:8, r:15, xp:1, armor:2, ten:5 };
   else if (kind === 'sword') e = { kind, emo:'🧙', dex:'sword', hp:24*base, spd:rand(44,54), dmg:11, r:16, xp:2, armor:5, ten:10 };
@@ -605,7 +605,7 @@ function spawnEnemy(kind, x, y) {
   else if (kind === 'rhino') e = { kind, emo:'', dex:'rhino', hp:120*base, spd:34, dmg:16, r:24, xp:4, armor:26, ten:22 };
   else if (kind === 'crow') e = { kind, emo:'', dex:'crow', hp:9*base, spd:rand(82,96), dmg:6, r:12, xp:1, armor:0, ten:4, boom:true };
   else e = { kind:'tianbing', emo:'💂', dex:'tianbing', hp:85*base, spd:40, dmg:14, r:20, xp:6, elite:true, armor:18, ten:30, shootT:rand(1,2) };
-  e.x = x; e.y = y; e.maxhp = e.hp; e.hitT = 0; e.kx = 0; e.ky = 0; e.spd = Math.round(e.spd * 0.88); e.charmT = 0; e.burnT = 0; e.burnDps = 0; e.bleeds = []; e.frostT = 0;
+  e.x = x; e.y = y; e.maxhp = e.hp; e.hitT = 0; e.kx = 0; e.ky = 0; e.spd = Math.round(e.spd * 0.88); e.spawnT = 0.25; e.charmT = 0; e.burnT = 0; e.burnDps = 0; e.bleeds = []; e.frostT = 0;
   G.enemies.push(e); dexAdd(e.dex);
 }
 function rollStatus(e, kind) {
@@ -851,7 +851,7 @@ function fireActive(id, lv) {
   else if (id === 'wuse') { banner('五色神光！', 900); const wc = ['#ff6a6a', '#ffd94d', '#7ae2ff', '#a8e063', '#f2a0ff']; wc.forEach((c, i) => addRing(P.x, P.y, 130 + i * 46, c)); for (let i = 0; i < 26; i++) G.parts.push({ x: P.x, y: P.y, vx: rand(-240, 240), vy: rand(-240, 240), t: 0, life: 0.55, color: wc[i % 5], r: rand(2, 4.5) }); for (const e of [...G.enemies]) hitEnemy(e, 85 * dm, {}); }
 }
 // ===== 大招 =====
-function fireUlt() { G.flash = 0.3; addRing(G.px, G.py, 150, '#ffd94d');
+function fireUlt() { G.flash = 0.3; G.flashRgb = { zheng: '255,138,90', fox: '255,154,216', bifang: '255,122,61', baize: '174,230,255', qilin: '255,233,122', xuangui: '143,216,255', kunpeng: '159,232,255', taotie: '201,160,255' }[G.beast] || '255,230,150'; addRing(G.px, G.py, 150, '#ffd94d');
   if (!G || G.ult < 100 || G.over || G.paused) return;
   G.ult = 0;
   const mul = (1 + G.stage * 0.5) * (1 + (G.attr.int - 10) * 0.04) * (store.unlocks.includes('fantian') ? 1.6 : 1);
@@ -904,7 +904,7 @@ function spawnBoss(which) {
   e.maxhp = e.hp;
   G.enemies.push(e); G.boss = e; dexAdd(e.dex);
   G.bossRetreatAt = G.t + 60;
-  banner((which === 1 ? '小劫' : '大劫') + ' · ' + bd.name + ' 现身！', 2400);
+  G.hurtFx = 0.7; G.shake = 9; addRing(e.x, e.y, 160, '#ff5a4d'); banner((which === 1 ? '小劫' : '大劫') + ' · ' + bd.name + ' 现身！', 2400);
 }
 function onBossDown(e) { addRing(e.x, e.y, 170, '#ffd94d'); burstParts(e.x, e.y, '#ffd94d', 22);
   G.st.bossKills++;
@@ -963,6 +963,7 @@ function computeNearAction() {
   if (nearAction) { btn.style.display = 'block'; btn.textContent = nearAction.label; } else btn.style.display = 'none';
 }
 function chestReward(c) {
+  burstParts(c.x, c.y - 10, '#ffd94d', 12); addRing(c.x, c.y, 54, '#ffd94d');
   if (Math.random() < 0.5) { G.stones += 150; floatText(c.x, c.y, '宝箱 +150灵石', '#ffd94d'); }
   else { G.xp += G.xpNext; floatText(c.x, c.y, '宝箱：灵气灌顶！', '#79c98a'); checkLevel(); }
 }
@@ -1064,8 +1065,8 @@ const ELE_COLOR = { '火': '#ff7a4d', '雷': '#c9a0ff', '冰': '#8fd8ff', '毒':
 const PAS_CAT = { p_str: '增幅', p_agi: '增幅', p_crit: '增幅', p_critd: '增幅', p_armorpen: '增幅', p_area: '增幅', p_cd: '增幅', p_spd2: '增幅', p_multi: '增幅', p_int: '异常', abnorm: '异常', p_dur: '异常', p_per: '功能', p_cha: '功能', p_con: '生存', p_revive: '生存' };
 const BEAST_TAGS = { zheng: { basic: ['近战', '物理'], sig: ['近战', '物理'], ult: ['范围', '物理'] }, fox: { basic: ['投射物', '火'], sig: ['范围', '火'], ult: ['范围', '无'] }, bifang: { basic: ['投射物', '火'], sig: ['投射物', '火'], ult: ['天降', '火'] }, baize: { basic: ['连锁', '雷'], sig: ['天降', '雷'], ult: ['天降', '雷'] }, qilin: { basic: ['投射物', '无'], sig: ['增益', '无'], ult: ['增益', '无'] }, xuangui: { basic: ['近战', '物理'], sig: ['范围', '冰'], ult: ['范围', '冰'] }, kunpeng: { basic: ['投射物', '风'], sig: ['范围', '风'], ult: ['范围', '风'] }, taotie: { basic: ['近战', '物理'], sig: ['近战', '物理'], ult: ['范围', '物理'] } };
 const PASS_AFFECTS = { p_str: 'ALL', p_agi: 'ALL', p_crit: 'ALL', p_critd: 'ALL', p_armorpen: 'ALL', p_cd: 'ALLCD', p_multi: 'BASIC', p_con: 'N:生存向，不影响主动', p_revive: 'N:生存向，不影响主动', p_per: 'N:拾取范围，不影响主动', p_cha: 'N:异兽向（魅惑/灵石），不影响通用主动', p_area: { cat: '范围', extra: ['yuelun'] }, p_spd2: { cat: '投射物' }, p_dur: { cat: '持续场', extra: ['hanbing'] }, p_int: ['hanbing'], abnorm: ['hanbing'] };
-function catChip(p) { const kid = (p.id || '').replace(/^(act_|pas_)/, ''); if (p.id.indexOf('act_') === 0) { const tg = ACT_TAGS[kid]; if (!tg) return ''; return '<span class="tg" style="border-color:' + CAT_COLOR[tg[0]] + ';color:' + CAT_COLOR[tg[0]] + '">' + tg[0] + '</span><span class="tg" style="border-color:' + ELE_COLOR[tg[1]] + ';color:' + ELE_COLOR[tg[1]] + '">' + tg[1] + '</span>'; } if (p.id.indexOf('pas_') === 0) { const c = kid.indexOf('t_') === 0 ? '专属' : (PAS_CAT[kid] || ''); if (!c) return ''; return '<span class="tg" style="border-color:' + CAT_COLOR[c] + ';color:' + CAT_COLOR[c] + '">' + c + '</span>'; } return ''; }
-function affectsHTML(p) { if (p.id.indexOf('pas_') !== 0) return ''; const kid = p.id.replace(/^pas_/, ''); if (kid.indexOf('t_') === 0) return '<div class="af">影响：<b>本兽普攻 · 招牌技</b></div>'; const A = PASS_AFFECTS[kid]; if (!A) return ''; const nm = id => (GACT[id] ? GACT[id].name : id); let extra = ''; if (kid === 'p_int') extra = ' · <b>大招</b>'; if (kid === 'abnorm') extra = ' · 普攻/招牌的异常'; if (kid === 'p_dur') extra = ' · 异常时长';
+function catChip(p) { if (!p.id) return ''; const kid = p.id.replace(/^(act_|pas_)/, ''); if (p.id.indexOf('act_') === 0) { const tg = ACT_TAGS[kid]; if (!tg) return ''; return '<span class="tg" style="border-color:' + CAT_COLOR[tg[0]] + ';color:' + CAT_COLOR[tg[0]] + '">' + tg[0] + '</span><span class="tg" style="border-color:' + ELE_COLOR[tg[1]] + ';color:' + ELE_COLOR[tg[1]] + '">' + tg[1] + '</span>'; } if (p.id.indexOf('pas_') === 0) { const c = kid.indexOf('t_') === 0 ? '专属' : (PAS_CAT[kid] || ''); if (!c) return ''; return '<span class="tg" style="border-color:' + CAT_COLOR[c] + ';color:' + CAT_COLOR[c] + '">' + c + '</span>'; } return ''; }
+function affectsHTML(p) { if (!p.id || p.id.indexOf('pas_') !== 0) return ''; const kid = p.id.replace(/^pas_/, ''); if (kid.indexOf('t_') === 0) return '<div class="af">影响：<b>本兽普攻 · 招牌技</b></div>'; const A = PASS_AFFECTS[kid]; if (!A) return ''; const nm = id => (GACT[id] ? GACT[id].name : id); let extra = ''; if (kid === 'p_int') extra = ' · <b>大招</b>'; if (kid === 'abnorm') extra = ' · 普攻/招牌的异常'; if (kid === 'p_dur') extra = ' · 异常时长';
   if (typeof A === 'string') { if (A === 'ALL' || A === 'ALLCD') { const os = Object.keys(G.actives); return '<div class="af">影响：<b>' + (A === 'ALL' ? '全部主动' : '全部主动（月轮除外）') + '</b>' + (os.length ? ' · 已学：' + os.map(nm).join('、') : ' · 尚未学主动') + '</div>'; } if (A === 'BASIC') return '<div class="af">影响：<b>普攻</b>（投射物数量）</div>'; return '<div class="af">影响：<span class="no">' + A.slice(2) + '</span></div>'; }
   if (A.cat) { const ids = Object.keys(ACT_TAGS).filter(id => ACT_TAGS[id][0] === A.cat).concat(A.extra || []); return '<div class="af">影响：<b>全部' + A.cat + '类</b>' + (A.extra && A.extra.length ? ' · ' + A.extra.map(nm).join('、') : '') + '<br>已学受益：' + (ids.filter(id => G.actives[id]).map(nm).join('、') || '无') + extra + '</div>'; }
   return '<div class="af">影响：' + A.map(id => G.actives[id] ? '<b>' + nm(id) + '</b>' : '<span class="no">' + nm(id) + '（未学）</span>').join(' · ') + extra + '</div>'; }
@@ -1086,7 +1087,7 @@ function drawCards() {
   });
 }
 function applyCard(p) { setTimeout(() => { if (G && activeSlots() >= 6 && passiveSlots() >= 6) G.st.fullSlots = 1; }, 0);
-  if (p.evo) { G.stage = G.evoReady; addRing(G.px, G.py, 120, '#ffd94d'); addRing(G.px, G.py, 195, '#ffd94d'); burstParts(G.px, G.py, '#ffd94d', 26); G.flash = 0.35; G.maxhp = aMaxHp() + G.stage * 30; G.hp = Math.min(G.maxhp, G.hp + 40); banner('进化 · ' + stageDef().name + '！', 2200); dexAdd(G.beast === 'zheng' && G.stage >= 1 ? 'qiongqi' : G.beast); return; }
+  if (p.evo) { G.stage = G.evoReady; addRing(G.px, G.py, 120, '#ffd94d'); addRing(G.px, G.py, 195, '#ffd94d'); burstParts(G.px, G.py, '#ffd94d', 26); G.flash = 0.35; G.pillars.push({ x: G.px, y: G.py, t: 0.6, life: 0.6, col: '#ffd94d', w: 42 }); G.maxhp = aMaxHp() + G.stage * 30; G.hp = Math.min(G.maxhp, G.hp + 40); banner('进化 · ' + stageDef().name + '！', 2200); dexAdd(G.beast === 'zheng' && G.stage >= 1 ? 'qiongqi' : G.beast); return; }
   if (p.fusion) { G.st.fusions++; if (p.fusion.act === 'thunder') G.fusedThunder = true; else G.fused = true; G.pillars.push({ x: G.px, y: G.py, t: 0.7, life: 0.7, col: '#ffd94d', w: 46 }); G.flash = 0.4; addRing(G.px, G.py, 210, '#ffd94d'); burstParts(G.px, G.py - 12, '#ffd94d', 22); banner('融合技 · ' + p.fusion.name + '！', 2400); return; }
   if (p.id === 'basic') { G.basicLv++; return; }
   if (p.id === 'sig') { G.sigLv++; return; }
@@ -1114,8 +1115,8 @@ let joyVec = { x: 0, y: 0 };
 const keysDown = {};
 function spawnTick(dt) {
   G.spawnT -= dt;
-  const interval = Math.max(0.34, 1.15 - G.t * 0.0016) * (playerInMiasma() ? 0.6 : 1);
-  if (G.spawnT <= 0 && G.enemies.length < 240) {
+  const interval = Math.max(0.36, 1.3 - G.t * 0.0013) * (playerInMiasma() ? 0.6 : 1);
+  if (G.spawnT <= 0 && G.enemies.length < 170) {
     G.spawnT = interval;
     const a = rand(0, Math.PI * 2), d = rand(430, 560);
     const x = clamp(G.px + Math.cos(a) * d, 30, WORLD - 30), y = clamp(G.py + Math.sin(a) * d, 30, WORLD - 30);
@@ -1239,6 +1240,7 @@ function update(dt) {
     if (e.kind === 'tianbing' || e.btype === 'ranged' || e.btype === 'barrage') want = 250;
     const dd = Math.sqrt(dist2(e, { x: tx, y: ty }));
     if (e.boom && !e.dead) { const bd2 = dist2(e, {x: G.px, y: G.py}); if (e.fuse === undefined && bd2 < 52 * 52) e.fuse = 0.55; if (e.fuse !== undefined) { e.fuse -= dt; if (e.fuse <= 0) { addRing(e.x, e.y, 78, '#ff7a3d'); burstParts(e.x, e.y, '#ff7a3d', 10); if (bd2 < 78 * 78) hurtPlayer(16); e.dead = true; killEnemy(e); continue; } } }
+    if (e.spawnT > 0) e.spawnT -= dt;
     let espeed = e.spd * (e.frostT > 0 ? 0.45 : 1);
     if ((e.kbT || 0) > 0) { e.kbT -= dt; espeed *= 0.15; }
     if ((e.windT || 0) > 0 && e.charmT <= 0) { const pa = Math.atan2(G.py - e.y, G.px - e.x), pl = 34 * (1 + (G.passes.t_xuanwo || 0) * 0.4) * dt; e.x += Math.cos(pa) * pl; e.y += Math.sin(pa) * pl; }
@@ -1255,13 +1257,13 @@ function update(dt) {
     if (e.boss && e.btype === 'barrage') { e.specT -= dt; if (e.specT <= 0) { e.specT = 0.45; e.barA = (e.barA || 0) + 0.5; for (let k = 0; k < 3; k++) { const sa = e.barA + k * Math.PI * 2 / 3; G.eprojs.push({ x: e.x, y: e.y, vx: Math.cos(sa)*240, vy: Math.sin(sa)*240, dmg: 11, life: 2.2 }); } } }
     if (e.boss && e.btype === 'summon') { e.specT -= dt; if (e.specT <= 0) { e.specT = 6; for (let i = 0; i < 4; i++) spawnEnemy('gudiao', e.x + rand(-70,70), e.y + rand(-70,70)); floatText(e.x, e.y - 50, '召唤蜂群！', '#ffd94d'); } }
     if (e.boss && e.btype === 'shock') { e.specT -= dt; if (e.specT <= 0) { e.specT = 5; G.parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, t: 0, life: 0.35, color: '#ffb3a0', r: 80 }); if (dist2(e, {x:G.px,y:G.py}) < 165*165) hurtPlayer(16); } }
-    if (!isDecoy && e.charmT <= 0 && dist2(e, {x:G.px,y:G.py}) < (e.r + 17) * (e.r + 17)) hurtPlayer(e.dmg * dt * 2.4);
+    if (!isDecoy && e.charmT <= 0 && dist2(e, {x:G.px,y:G.py}) < (e.r + 17) * (e.r + 17)) hurtPlayer(e.dmg * dt * 1.7);
   }
   G.enemies = G.enemies.filter(e => !e.dead);
   if (G.boss && G.boss.dead) G.boss = null;
   for (const g of G.gems) {
     const d = dist2(g, {x:G.px,y:G.py});
-    if (d < aMagnet() * aMagnet()) { const a = Math.atan2(G.py - g.y, G.px - g.x); g.x += Math.cos(a) * 330 * dt; g.y += Math.sin(a) * 330 * dt; }
+    if (d < aMagnet() * aMagnet()) { const a = Math.atan2(G.py - g.y, G.px - g.x); g.x += Math.cos(a) * 330 * dt; g.y += Math.sin(a) * 330 * dt; if (Math.random() < 0.35) G.parts.push({ x: g.x, y: g.y, vx: 0, vy: 0, t: 0, life: 0.18, color: '#8fe3c0', r: 2.5 }); }
     if (d < 26*26) { g.got = true; if (g.key) { G.keys++; floatText(G.px, G.py - 30, '+1 钥匙', '#ffd94d'); } else { G.xp += g.v; G.st.gems++; } }
   }
   G.gems = G.gems.filter(g => !g.got);
@@ -1286,6 +1288,7 @@ function update(dt) {
   if (G.spinT > 0) G.spinT -= dt;
   for (const b of G.bolts) b.t += dt; G.bolts = G.bolts.filter(b => b.t < b.life);
   if (G.flash > 0) G.flash -= dt;
+  if (G.hurtFx > 0) G.hurtFx -= dt;
   for (const f of G.floats) { f.t += dt; f.y -= 34 * dt; }
   G.floats = G.floats.filter(f => f.t < 1.1);
   if (G.shake > 0) G.shake = Math.max(0, G.shake - 40 * dt);
@@ -1294,7 +1297,7 @@ function update(dt) {
 }
 let floatCd = 0;
 function floatTick(txt, color) { if (G.t - floatCd > 1.2) { floatCd = G.t; floatText(G.px, G.py - 34, txt, color); } }
-function hurtPlayer(dmg) { if (G.over || (G.invulnT || 0) > 0) return; if (G.boss && G.boss.boss === 1) G.boss1Hurt = true; G.hp -= dmg; if (G.beast === 'xuangui') { const refl = dmg * (0.15 + (G.passes.t_fanshang || 0) * 0.12); if (refl >= 1) for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < 78 * 78) hitEnemy(e, refl, { crit: false }); } if (G.hp <= 0) { G.hp = 0; endGame(false); } }
+function hurtPlayer(dmg) { if (G.over || (G.invulnT || 0) > 0) return; if (G.boss && G.boss.boss === 1) G.boss1Hurt = true; G.hp -= dmg; G.hurtFx = Math.min(0.6, (G.hurtFx || 0) + 0.3); if (G.beast === 'xuangui') { const refl = dmg * (0.15 + (G.passes.t_fanshang || 0) * 0.12); if (refl >= 1) for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < 78 * 78) hitEnemy(e, refl, { crit: false }); } if (G.hp <= 0) { G.hp = 0; endGame(false); } }
 function settle(win) { const total = G.stones, pay = win ? total : Math.floor(total / 2); const add = Math.max(0, pay - G.paidOut); if (add > 0) { store.stones += add; G.paidOut += add; } return pay; }
 function endGame(win) {
   if (G.over) { renderEnd(win); return; }
@@ -1435,7 +1438,7 @@ function render() {
       if (e.frostT > 0) { ctx.fillStyle = 'rgba(160,220,255,0.30)'; ctx.beginPath(); ctx.arc(e.x + ox, e.y + oy, e.r + 8, 0, 7); ctx.fill(); }
       if (e.fuse !== undefined) { ctx.fillStyle = 'rgba(255,60,30,' + (0.35 + 0.3 * Math.sin(G.t * 30)) + ')'; ctx.beginPath(); ctx.arc(e.x + ox, e.y + oy, e.r + 10, 0, 7); ctx.fill(); }
       const ePh = G.t * 8 + (e.seed || 0);
-      const eOpt = { bob: Math.sin(ePh) * 1.5, rot: Math.sin(ePh) * 0.05, sc: (e.hitT > 0 ? 1.14 : 1), sy: 1 };
+      const eOpt = { bob: Math.sin(ePh) * 1.5, rot: Math.sin(ePh) * 0.05, sc: (e.hitT > 0 ? 1.14 : 1) * (e.spawnT > 0 ? 0.55 + 0.45 * (1 - e.spawnT / 0.25) : 1), sy: 1 };
       if (e.kind === 'gudiao') { eOpt.sy = 1 + Math.sin(G.t * 13 + (e.seed || 0)) * 0.13; eOpt.bob = Math.sin(G.t * 3 + (e.seed || 0)) * 3; }
       drawSprImg(eIm, e.x + ox, e.y + oy, e.boss ? 128 : e.r * 3.1, G.px < e.x, eOpt);
       const wIm = SPRT_WHITE[e.boss ? ((e.btype === 'ranged' || e.btype === 'barrage') ? 'tianbing' : 'zheng') : e.kind];
@@ -1484,7 +1487,8 @@ function render() {
   if (G.wings > 0) { const wk = G.wings / 0.5; ctx.strokeStyle = 'rgba(160,225,255,' + (wk * 0.8) + ')'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 130 * (1.6 - wk * 0.6), Math.PI * 0.95, Math.PI * 1.75); ctx.stroke(); ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 130 * (1.6 - wk * 0.6), Math.PI * 1.25, Math.PI * 2.05); ctx.stroke(); }
   if (G.beast === 'xuangui' && (G.invulnT || 0) > 0) { ctx.strokeStyle = 'rgba(150,220,160,0.75)'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 56, 0, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(150,220,160,0.4)'; ctx.lineWidth = 1.6; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4; ctx.beginPath(); ctx.arc(G.px + ox + Math.cos(a) * 30, G.py + oy + Math.sin(a) * 30, 17, 0, 7); ctx.stroke(); } }
   if (G.hasteT > 0) { const ta = performance.now() / 300; ctx.strokeStyle = 'rgba(255,217,77,0.5)'; ctx.lineWidth = 3; for (let i = 0; i < 2 + G.stage; i++) { ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 34 + i * 7, ta + i * 2.1, ta + i * 2.1 + 1.5); ctx.stroke(); } }
-  if (G.flash > 0) { const fg = ctx.createRadialGradient(G.px + ox, G.py + oy, 10, G.px + ox, G.py + oy, 300); fg.addColorStop(0, 'rgba(255,230,150,' + (G.flash * 1.1) + ')'); fg.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = fg; ctx.fillRect(G.px + ox - 300, G.py + oy - 300, 600, 600); }
+  if ((G.hurtFx || 0) > 0 || (G.hp < G.maxhp * 0.25 && !G.over)) { const ha = (G.hurtFx || 0) > 0 ? G.hurtFx * 0.5 : 0.10 + 0.06 * Math.sin(G.t * 6); const vg = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.36, VW / 2, VH / 2, Math.max(VW, VH) * 0.72); vg.addColorStop(0, 'rgba(200,30,20,0)'); vg.addColorStop(1, 'rgba(200,30,20,' + Math.min(0.5, ha).toFixed(3) + ')'); ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH); }
+  if (G.flash > 0) { const fg = ctx.createRadialGradient(G.px + ox, G.py + oy, 10, G.px + ox, G.py + oy, 300); fg.addColorStop(0, 'rgba(' + (G.flashRgb || '255,230,150') + ',' + (G.flash * 1.1) + ')'); fg.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = fg; ctx.fillRect(G.px + ox - 300, G.py + oy - 300, 600, 600); }
   const sd = stageDef();
   if (G.stage >= 1) {
     const ga = G.stage === 2 ? 0.13 : 0.09;
