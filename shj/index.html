@@ -81,7 +81,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
   <div class="bar-row"><span id="ultIco">🔥</span><div class="bar"><div id="ultFill"></div></div><span id="ultTxt">大招</span></div>
 </div>
 <div id="skillBar"></div>
-<style>#rotWrap { position: fixed; inset: 0; } #rotWrap.rot { inset: auto; left: 100vw; top: 0; width: 100vh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; } #btnLand { position: fixed; right: 10px; top: 118px; z-index: 46; background: rgba(10,10,16,0.72); color: #ffd94d; border: 1px solid rgba(217,164,65,0.6); border-radius: 9px; padding: 6px 10px; font-size: 13px; } #landHint { position: fixed; top: 11%; left: 50%; transform: translateX(-50%); z-index: 60; background: rgba(10,10,18,0.90); border: 1px solid rgba(217,164,65,0.75); border-radius: 12px; padding: 10px 14px; color: #ffe9a8; display: none; gap: 10px; align-items: center; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.5); white-space: nowrap; } #landHint button { border-radius: 8px; padding: 5px 10px; font-size: 13px; border: 1px solid rgba(217,164,65,0.6); background: rgba(217,164,65,0.16); color: #ffd94d; } #landHint #lhGo { background: #d9a441; color: #181206; font-weight: 700; }</style>
+<style>#rotWrap { position: fixed; inset: 0; } #rotWrap.rot { inset: auto; left: 100vw; top: 0; width: 100vh; height: 100vw; transform: rotate(90deg); transform-origin: 0 0; } #btnLand { position: fixed; right: 10px; top: 118px; z-index: 46; background: rgba(10,10,16,0.72); color: #ffd94d; border: 1px solid rgba(217,164,65,0.6); border-radius: 9px; padding: 6px 10px; font-size: 13px; } #landHint { position: fixed; top: 11%; left: 50%; transform: translateX(-50%); z-index: 60; background: rgba(10,10,18,0.90); border: 1px solid rgba(217,164,65,0.75); border-radius: 12px; padding: 10px 14px; color: #ffe9a8; display: none; gap: 10px; align-items: center; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.5); white-space: nowrap; } #landHint button { border-radius: 8px; padding: 5px 10px; font-size: 13px; border: 1px solid rgba(217,164,65,0.6); background: rgba(217,164,65,0.16); color: #ffd94d; } #landHint #lhGo { background: #d9a441; color: #181206; font-weight: 700; } .card .gn { color: #9fe8b0; font-size: 11px; margin-top: 3px; }</style>
 <div id="topInfo" style="display:none"><span class="big" id="clock">15:00</span><br><span id="infoLine"></span></div>
 <div id="bossWrap"><div id="bossName"></div><div class="bar"><div id="bossFill"></div></div></div>
 <div id="banner"></div>
@@ -91,7 +91,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 
 <div class="overlay" id="startOv">
   <h1>山海经幸存者</h1>
-  <div class="sub">V3.17 · 横屏全图版 · 15分钟三段劫</div>
+  <div class="sub">V3.17.1 · 进化可感版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
   <div class="beastrow" id="beastRow"></div>
@@ -546,7 +546,7 @@ function newGame() {
     ult:0, atkT:0, decoyT:0, portalCd:0,
     rerollUsed:0, altarUsed:false, chestOpened:0, bossKilled:0,
     relicDrops:[],
-    enemies:[], projs:[], eprojs:[], gems:[], parts:[], decoys:[], trails:[], floats:[], zones:[],
+    enemies:[], projs:[], eprojs:[], gems:[], parts:[], decoys:[], trails:[], floats:[], zones:[], decals:[],
     decor: makeDecor(), rings: [], bolts: [], cracks: [], spinT: 0, flash: 0, waves: [], meteors: [], patches: [], vortex: 0, wings: 0, meteorRain: null, spawnT:0, eventT:60, eventIdx:0, boss:null, bossStage:0, bossRetreatAt:0, st:{ kills:0, shots:0, crits:0, status:0, gems:0, dist:0, bossKills:0, clears:0, fusions:0, evos:0, finalForm:0, miasmaKills:0, altar:0, fullSlots:0, lowSurvive:0, noHitBoss:0 }, lowT:0, boss1Hurt:false, cage:null, cageAt:120, cageDone:false,
     keysDropped:0, shake:0
   };
@@ -743,7 +743,7 @@ function basicAttack(dt) {
   }
 }
 // ===== 招牌技 =====
-function stageFX(x, y, color, baseR) { const st = G.stage, br = baseR || 60; addRing(x, y, br * (1 + st * 0.3), color); if (st >= 1) addRing(x, y, br * 0.62, color); burstParts(x, y, color, 6 + st * 7); if (st >= 2) addCrack(x, y, br * 0.8); }
+function stageFX(x, y, color, baseR, fxKey) { const st = G.stage, br = baseR || 60; addRing(x, y, br * (1 + st * 0.45), color); if (st >= 1) { addRing(x, y, br * 0.62, color); if (fxKey && FX_IMG[fxKey] && G.decals) G.decals.push({ x, y, fx: fxKey, r: br * 1.7, ang: rand(0, 6.28), t: 0, life: 1.25 }); } burstParts(x, y, color, 8 + st * 10); if (st >= 2) addCrack(x, y, br * 0.85); }
 function sigTick(dt) {
   G.sigCd -= dt;
   if (G.sigCd > 0) return;
@@ -761,34 +761,34 @@ function sigTick(dt) {
     if (!tgt) { G.sigCd = 0.5; return; }
     G.sigCd = 8 * aCdMul();
     const baseA = Math.atan2(tgt.y - G.py, tgt.x - G.px), n = 5 + lv * 2, sp = aProjSpd();
-    for (let i = 0; i < n; i++) { const a = baseA + (i - (n - 1) / 2) * 0.19; G.projs.push({ x: G.px, y: G.py, vx: Math.cos(a)*480*sp, vy: Math.sin(a)*480*sp, dmg: 15*aDmgMul(), r: 11 + G.stage * 2, life: 0.8, pierce: 1, emo:'🪶', status:'burn' }); }
-    floatText(G.px, G.py - 40, '羽扇！', '#ffc46b'); stageFX(G.px, G.py, '#ffc46b', 66);
+    for (let i = 0; i < n; i++) { const a = baseA + (i - (n - 1) / 2) * 0.19; G.projs.push({ x: G.px, y: G.py, vx: Math.cos(a)*480*sp, vy: Math.sin(a)*480*sp, dmg: 15*aDmgMul(), r: 11 + G.stage * 4, life: 0.8, pierce: 1, emo:'🪶', status:'burn' }); }
+    floatText(G.px, G.py - 40, '羽扇！', '#ffc46b'); stageFX(G.px, G.py, '#ffc46b', 66, 'fx-fire');
   } else if (G.beast === 'baize') {
     const pool = G.enemies.filter(e => !e.dead && dist2(e, { x: G.px, y: G.py }) < 520 * 520).sort((a, b) => b.hp - a.hp).slice(0, 2 + lv);
     if (!pool.length) { G.sigCd = 0.5; return; }
     G.sigCd = 7 * aCdMul();
-    let prev = { x: G.px, y: G.py }; for (const t of pool) { addBolt(prev.x, prev.y, t.x, t.y, '#aee6ff'); prev = t; hitEnemy(t, 26 * aDmgMul() * (1 + (G.passes.t_tianfa || 0) * 0.22), { status: 'cond' }); G.parts.push({ x: t.x, y: t.y - 24, vx: 0, vy: 130, t: 0, life: 0.22, color: '#aee6ff', r: 6 }); }
-    for (const t of pool) if (G.stage >= 1) addRing(t.x, t.y, 30 + G.stage * 12, '#aee6ff'); floatText(G.px, G.py - 40, '天雷引！', '#aee6ff');
+    let prev = { x: G.px, y: G.py }; for (const t of pool) { addBolt(prev.x, prev.y, t.x, t.y, '#aee6ff'); if (G.stage >= 1) addBolt(prev.x + 16, prev.y - 12, t.x + 12, t.y, '#7ab8ff'); prev = t; hitEnemy(t, 26 * aDmgMul() * (1 + (G.passes.t_tianfa || 0) * 0.22), { status: 'cond' }); G.parts.push({ x: t.x, y: t.y - 24, vx: 0, vy: 130, t: 0, life: 0.22, color: '#aee6ff', r: 6 }); }
+    for (const t of pool) if (G.stage >= 1) addRing(t.x, t.y, 30 + G.stage * 12, '#aee6ff'); if (pool[0]) stageFX(pool[0].x, pool[0].y, '#aee6ff', 42, 'fx-rift'); floatText(G.px, G.py - 40, '天雷引！', '#aee6ff');
   } else if (G.beast === 'qilin') {
     G.sigCd = 9 * aCdMul();
     G.hp = Math.min(G.maxhp, G.hp + 10 + lv * 4);
     G.hasteT = 3;
     G.stones += stoneGain(4);
-    floatText(G.px, G.py - 40, '瑞气东来！', '#ffe97a'); stageFX(G.px, G.py, '#ffe97a', 78);
+    floatText(G.px, G.py - 40, '瑞气东来！', '#ffe97a'); stageFX(G.px, G.py, '#ffe97a', 78, 'fx-star');
   } else if (G.beast === 'xuangui') {
     const any = nearestEnemy(G.px, G.py, 200);
     if (!any) { G.sigCd = 0.5; return; }
     G.sigCd = 8 * aCdMul();
     const R = 155 * aArea();
     for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < R * R) { hitEnemy(e, 30 * aDmgMul() * (1 + (G.passes.t_zhongjia || 0) * 0.25), { knock: 30 }); e.frostT = Math.max(e.frostT, 1.6 * aDurMul()); }
-    G.parts.push({ x: G.px, y: G.py, vx: 0, vy: 0, t: 0, life: 0.28, color: '#9db3a8', r: R * 0.55 }); stageFX(G.px, G.py, '#9db3a8', R * 0.7);
+    G.parts.push({ x: G.px, y: G.py, vx: 0, vy: 0, t: 0, life: 0.28, color: '#9db3a8', r: R * 0.55 }); stageFX(G.px, G.py, '#9db3a8', R * 0.7, 'fx-ice');
     floatText(G.px, G.py - 40, '龟甲震！', '#cfe8d8');
   } else if (G.beast === 'kunpeng') {
     const any = nearestEnemy(G.px, G.py, 300);
     if (!any) { G.sigCd = 0.5; return; }
     G.sigCd = 8 * aCdMul();
     for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < 270 * 270) { hitEnemy(e, (16 + lv * 4) * aDmgMul(), { status: 'wind' }); const pa = Math.atan2(G.py - e.y, G.px - e.x); e.x += Math.cos(pa) * 70; e.y += Math.sin(pa) * 70; }
-    G.parts.push({ x: G.px, y: G.py, vx: 0, vy: 0, t: 0, life: 0.3, color: '#7ae2ff', r: 120 }); stageFX(G.px, G.py, '#7ae2ff', 130);
+    G.parts.push({ x: G.px, y: G.py, vx: 0, vy: 0, t: 0, life: 0.3, color: '#7ae2ff', r: 120 }); stageFX(G.px, G.py, '#7ae2ff', 130, 'fx-wind');
     floatText(G.px, G.py - 40, '扶摇！', '#7ae2ff');
   } else if (G.beast === 'taotie') {
     const t = strongestEnemy(G.px, G.py, 220);
@@ -797,7 +797,7 @@ function sigTick(dt) {
     for (const e of G.enemies) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < 300 * 300) { const pa = Math.atan2(G.py - e.y, G.px - e.x); e.x += Math.cos(pa) * 80; e.y += Math.sin(pa) * 80; }
     t.devT = Math.max(t.devT || 0, 5);
     hitEnemy(t, 45 * aDmgMul() * (1 + (G.passes.t_xuekou || 0) * 0.25), { knock: 6 });
-    floatText(t.x, t.y - 30, '吞天！', '#d9b06a'); stageFX(t.x, t.y, '#d9b06a', 72);
+    floatText(t.x, t.y - 30, '吞天！', '#d9b06a'); stageFX(t.x, t.y, '#d9b06a', 72, 'fx-rift');
   }
   // 狐的影爆在分身消散时触发（update 内）
 }
@@ -1038,6 +1038,7 @@ function showLevelUp() {
   drawCards();
   $('lvOv').classList.remove('hidden');
 }
+function gainText(p) { const kid = (p.id || '').replace(/^(act_|pas_)/, ''); if (p.evo) return '形态进化：外形、招牌与大招特效强化，生命+30'; if (p.fusion) return '融合：技能形态质变'; if (p.id === 'basic') return '每级：普攻伤害提升'; if (p.id === 'sig') return '每级：招牌技伤害/数量提升'; const GAINS = { yujian: '+1柄飞剑', dilie: '伤害与范围提升', jianqi: '伤害提升', yuelun: '伤害提升，每2级+1枚月轮', xuanfeng: '伤害与范围提升', hanbing: '伤害与范围提升', tianhuo: '+1片火雨', duzhang: '范围、时长与毒伤提升', luoxing: '伤害提升', huixuan: '伤害提升', liansuo: '+1段跳跃', thunder: '伤害提升', wuse: '全屏伤害' }; if (kid in GAINS) return '每级：' + GAINS[kid]; if (p.id.indexOf('pas_') === 0 && p.max) return '可叠 ' + p.max + ' 级'; return ''; }
 function drawCards() {
   const box = $('lvCards'); box.innerHTML = '';
   $('slotInfo').textContent = '主动 ' + activeSlots() + '/6 · 被动 ' + passiveSlots() + '/6 · Lv.' + G.level;
@@ -1048,7 +1049,7 @@ function drawCards() {
   curCards.forEach(p => {
     const d = document.createElement('div');
     d.className = 'card' + (p.gold ? ' evo' : '') + (p.name.indexOf('Lv.') >= 0 ? ' up' : '');
-    d.innerHTML = '<div class="emo">' + iconFor(p) + '</div><div class="nm">' + p.name + '</div><div class="ds">' + p.desc + '</div>';
+    d.innerHTML = '<div class="emo">' + iconFor(p) + '</div><div class="nm">' + p.name + '</div><div class="ds">' + p.desc + '</div>' + (gainText(p) ? '<div class="gn">' + gainText(p) + '</div>' : '');
     d.onclick = () => { applyCard(p); refreshSkillBar(); $('lvOv').classList.add('hidden'); G.paused = false; };
     box.appendChild(d);
   });
@@ -1115,7 +1116,7 @@ function update(dt) {
       if (t2 && t2.hp > 0) {
         hitEnemy(t2, P.dmg, { status: 'bleed' });
         if (t2.bleeds && t2.bleeds.length < 5) t2.bleeds.push({ t: 4, dps: P.bdps });
-        floatText(G.px, G.py - 40, '扑杀！', '#ffb3a0'); stageFX(G.px, G.py, '#ff9a66', 52);
+        floatText(G.px, G.py - 40, '扑杀！', '#ffb3a0'); stageFX(G.px, G.py, '#ff9a66', 52, 'fx-rift');
       }
     }
   }
@@ -1150,7 +1151,7 @@ function update(dt) {
     G.decoyT -= dt;
     if (G.decoyT <= 0) { G.decoyT = 12; const n = G.stage >= 1 ? 2 : 1; for (let i = 0; i < n; i++) G.decoys.push({ x: G.px + rand(-70,70), y: G.py + rand(-70,70), t: 0, life: 5 }); }
   }
-  for (const d of G.decoys) { d.t += dt; if (d.t >= d.life && !d.boomed) { d.boomed = true; const R = (80 + G.sigLv * 15 + G.stage * 18) * aArea(); stageFX(d.x, d.y, '#f2a0ff', R); for (const e of [...G.enemies]) if (dist2(d, e) < R * R) hitEnemy(e, 22 * G.sigLv * aDmgMul() * 0.5, { status: 'charm' }); for (let i = 0; i < 3; i++) { const a = rand(0, Math.PI * 2); G.projs.push({ x: d.x, y: d.y, vx: Math.cos(a)*320, vy: Math.sin(a)*320, dmg: 12*aDmgMul(), r: 10, life: 1.4, pierce: 0, emo:'🔥', homing: true, status:'charm' }); } G.parts.push({ x: d.x, y: d.y, vx: 0, vy: 0, t: 0, life: 0.25, color: '#e8a0ff', r: R * 0.5 }); } }
+  for (const d of G.decoys) { d.t += dt; if (d.t >= d.life && !d.boomed) { d.boomed = true; const R = (80 + G.sigLv * 15 + G.stage * 18) * aArea(); stageFX(d.x, d.y, '#f2a0ff', R, 'fx-foxfire'); for (const e of [...G.enemies]) if (dist2(d, e) < R * R) hitEnemy(e, 22 * G.sigLv * aDmgMul() * 0.5, { status: 'charm' }); for (let i = 0; i < 3; i++) { const a = rand(0, Math.PI * 2); G.projs.push({ x: d.x, y: d.y, vx: Math.cos(a)*320, vy: Math.sin(a)*320, dmg: 12*aDmgMul(), r: 10, life: 1.4, pierce: 0, emo:'🔥', homing: true, status:'charm' }); } G.parts.push({ x: d.x, y: d.y, vx: 0, vy: 0, t: 0, life: 0.25, color: '#e8a0ff', r: R * 0.5 }); } }
   G.decoys = G.decoys.filter(d => !d.boomed);
   for (const tr of G.trails) { tr.t += dt; for (const e of G.enemies) if (!e.dead && dist2(tr, e) < tr.r * tr.r) hitEnemy(e, 24 * dt * aDmgMul(), { crit: false, status: 'burn' }); }
   G.trails = G.trails.filter(tr => tr.t < tr.life);
@@ -1234,7 +1235,7 @@ function update(dt) {
   for (const wv of G.waves) { wv.r += wv.spd * dt; for (const e of G.enemies) { if (e.dead || wv.hit.has(e)) continue; const dd = Math.sqrt(dist2(e, { x: G.px, y: G.py })); if (dd < wv.r + 16 && dd > wv.r - 60) { wv.hit.add(e); hitEnemy(e, wv.dmg, { knock: 40, crit: false }); if (wv.kind) rollStatus(e, wv.kind); } } }
   G.waves = G.waves.filter(wv => wv.r < wv.maxR);
   if (G.meteorRain) { const mr = G.meteorRain; mr.t -= dt; if (mr.t <= 0 && mr.left > 0) { mr.t = 0.07; mr.left--; const es = G.enemies.filter(e => !e.dead); const tgt = es.length ? es[Math.floor(Math.random() * es.length)] : null; G.meteors.push({ x: tgt ? tgt.x + rand(-30, 30) : G.px + rand(-260, 260), y: tgt ? tgt.y + rand(-30, 30) : G.py + rand(-260, 260), t: 0.5, mul: mr.mul }); } if (mr.left <= 0 && !G.meteors.length) G.meteorRain = null; }
-  for (const mt of G.meteors) { mt.t -= dt; if (mt.t <= 0 && !mt.done) { mt.done = true; addRing(mt.x, mt.y, 95, '#ff8a4d'); burstParts(mt.x, mt.y, '#ff8a4d', 8); G.patches.push({ x: mt.x, y: mt.y, r: 56, t: 4 }); for (const e of [...G.enemies]) if (!e.dead && dist2(e, mt) < 95 * 95) { hitEnemy(e, 65 * mt.mul, { crit: false }); rollStatus(e, 'burn'); } if (dist2({ x: G.px, y: G.py }, mt) < 60 * 60) hurtPlayer(6); } }
+  for (const mt of G.meteors) { mt.t -= dt; if (mt.t <= 0 && !mt.done) { mt.done = true; addRing(mt.x, mt.y, 95, '#ff8a4d'); burstParts(mt.x, mt.y, '#ff8a4d', 8); G.patches.push({ x: mt.x, y: mt.y, r: 56 + G.stage * 16, t: 4 }); for (const e of [...G.enemies]) if (!e.dead && dist2(e, mt) < 95 * 95) { hitEnemy(e, 65 * mt.mul, { crit: false }); rollStatus(e, 'burn'); } if (dist2({ x: G.px, y: G.py }, mt) < 60 * 60) hurtPlayer(6); } }
   G.meteors = G.meteors.filter(mt => !mt.done);
   for (const pt of G.patches) { pt.t -= dt; for (const e of G.enemies) if (!e.dead && dist2(e, pt) < pt.r * pt.r && Math.random() < dt * 2.2) hitEnemy(e, 9, { crit: false }); }
   G.patches = G.patches.filter(pt => pt.t > 0);
@@ -1335,6 +1336,8 @@ function render() {
   dSwirl(pts.miasma.x + ox, pts.miasma.y + oy, 13, 'rgba(216,141,255,0.8)', G.t * 1.4);
   for (const g of pts.grass) { ctx.fillStyle = 'rgba(70,140,60,0.20)'; ctx.beginPath(); ctx.arc(g.x + ox, g.y + oy, g.r, 0, 7); ctx.fill(); drawPt('prop-grass', g.x + ox, g.y + oy, g.r * 0.62, 1); drawPt('prop-grass', g.x + ox - g.r * 0.45, g.y + oy + g.r * 0.3, g.r * 0.45, 1); drawPt('prop-grass', g.x + ox + g.r * 0.5, g.y + oy + g.r * 0.22, g.r * 0.5, 1); }
   for (const dc of G.decor) { if (dc.x + ox > -170 && dc.x + ox < W + 170 && dc.y + oy > -190 && dc.y + oy < H + 60) drawDecor(dc, ox, oy); }
+  if (G.decals) for (const dc of G.decals) { dc.t += 0.016; const dim = FX_IMG[dc.fx]; if (dim && dim.complete && dim.naturalWidth > 0 && dc.t < dc.life) { ctx.save(); ctx.translate(dc.x + ox, dc.y + oy); ctx.rotate(dc.ang); ctx.globalAlpha = 0.55 * (1 - dc.t / dc.life); const dr = dc.r; ctx.drawImage(dim, -dr, -dr, dr * 2, dr * 2); ctx.restore(); } }
+  if (G.decals) G.decals = G.decals.filter(dc => dc.t < dc.life);
   for (const v of pts.veins) drawPt('pt-vein', v.x + ox, v.y + oy, 60, v.cd > 0 ? 0.35 : 1);
   for (const sp of pts.springs) drawPt('pt-spring', sp.x + ox, sp.y + oy, 64, sp.pool > 0 ? 1 : 0.3);
   drawPt('pt-altar', pts.altar.x + ox, pts.altar.y + oy, 70, pts.altar.cd > 0 ? 0.45 : 1);
@@ -1412,6 +1415,7 @@ function render() {
   if (G.vortex > 0) { ctx.strokeStyle = 'rgba(30,10,40,0.85)'; ctx.lineWidth = 15; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 44 + i * 20, G.t * 7 + i * 2.1, G.t * 7 + i * 2.1 + 3.9); ctx.stroke(); } ctx.strokeStyle = 'rgba(200,120,255,0.6)'; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 44 + i * 20, G.t * 7 + i * 2.1, G.t * 7 + i * 2.1 + 3.9); ctx.stroke(); } }
   if (G.wings > 0) { const wk = G.wings / 0.5; ctx.strokeStyle = 'rgba(160,225,255,' + (wk * 0.8) + ')'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 130 * (1.6 - wk * 0.6), Math.PI * 0.95, Math.PI * 1.75); ctx.stroke(); ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 130 * (1.6 - wk * 0.6), Math.PI * 1.25, Math.PI * 2.05); ctx.stroke(); }
   if (G.beast === 'xuangui' && (G.invulnT || 0) > 0) { ctx.strokeStyle = 'rgba(150,220,160,0.75)'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 56, 0, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(150,220,160,0.4)'; ctx.lineWidth = 1.6; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4; ctx.beginPath(); ctx.arc(G.px + ox + Math.cos(a) * 30, G.py + oy + Math.sin(a) * 30, 17, 0, 7); ctx.stroke(); } }
+  if (G.hasteT > 0) { const ta = performance.now() / 300; ctx.strokeStyle = 'rgba(255,217,77,0.5)'; ctx.lineWidth = 3; for (let i = 0; i < 2 + G.stage; i++) { ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, 34 + i * 7, ta + i * 2.1, ta + i * 2.1 + 1.5); ctx.stroke(); } }
   if (G.flash > 0) { const fg = ctx.createRadialGradient(G.px + ox, G.py + oy, 10, G.px + ox, G.py + oy, 300); fg.addColorStop(0, 'rgba(255,230,150,' + (G.flash * 1.1) + ')'); fg.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = fg; ctx.fillRect(G.px + ox - 300, G.py + oy - 300, 600, 600); }
   const sd = stageDef();
   if (G.stage >= 1) {
