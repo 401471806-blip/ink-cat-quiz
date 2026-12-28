@@ -107,7 +107,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 <div class="overlay" id="startOv">
   <h1>大荒有兽</h1>
   <div class="sub">山海经异兽 · 渡劫幸存者</div>
-  <div class="sub">V3.46 · 一次性法宝版 · 15分钟三段劫</div>
+  <div class="sub">V3.47 · 丹药掉率调整版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div style="margin:6px 0 2px"><button class="bigbtn" id="btnAdStone" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdGuide" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdTrial" style="font-size:13px;padding:7px 13px"></button></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
@@ -666,8 +666,9 @@ function killEnemy(e) {
   if (e.burnT > 0 && (G.passes.t_manyan || 0) > 0) { const n = nearestEnemy(e.x, e.y, 130); if (n && n !== e) { n.burnT = 2.5; n.burnDps = e.burnDps; } }
   const val = (playerInMiasma() && Math.random() < 0.5) ? 2 : 1;
   for (let i = 0; i < (e.elite ? 3 : 1); i++) G.gems.push({ x: e.x + rand(-8,8), y: e.y + rand(-8,8), v: e.xp * val });
-  if (e.boss || e.elite || Math.random() < 0.02) G.pills.push({ x: e.x + rand(-6, 6), y: e.y + rand(-6, 6), t: 0 });
-  if (e.boss) dropItem(e.x, e.y); else if (Math.random() < (e.elite ? 0.3 : 0.015)) dropItem(e.x, e.y);
+  const pillP = e.boss ? 0.5 : e.elite ? 0.3 : 0.005;
+  if (Math.random() < pillP) G.pills.push({ x: e.x + rand(-6, 6), y: e.y + rand(-6, 6), t: 0 });
+  if (e.boss) dropItem(e.x, e.y); else if (Math.random() < (e.elite ? 0.2 : 0.01)) dropItem(e.x, e.y);
   if (e.elite && !e.boss && G.keysDropped < 3) { G.keysDropped++; G.gems.push({ x: e.x, y: e.y, v: 0, key: true }); }
   if (e.devT > 0) { const heal = 2 + (G.passes.t_tanlan || 0); G.hp = Math.min(G.maxhp, G.hp + heal); floatText(e.x, e.y - 14, '吞噬 +' + heal, '#9be15d'); }
   if (e.luckT > 0) { G.stones += stoneGain(2); floatText(e.x, e.y - 14, '祥瑞 +2灵石', '#ffe97a'); }
