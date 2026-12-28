@@ -81,7 +81,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 
 <div class="overlay" id="startOv">
   <h1>山海经幸存者</h1>
-  <div class="sub">V3.2 · 立绘实装版 · 15分钟三段劫</div>
+  <div class="sub">V3.3 · 像素风版 · 15分钟三段劫</div>
   <div class="wallet">💠 灵石 <span id="walletTxt">0</span></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
   <div class="beastrow" id="beastRow"></div>
@@ -114,7 +114,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 "use strict";
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1;
-function resize() { if (!ctx) return; DPR = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px'; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+function resize() { if (!ctx) return; DPR = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; cv.width = W * DPR * 0.5; cv.height = H * DPR * 0.5; cv.style.width = W + 'px'; cv.style.height = H + 'px'; ctx.setTransform(DPR * 0.5, 0, 0, DPR * 0.5, 0, 0); ctx.imageSmoothingEnabled = false; }
 window.addEventListener('resize', resize); resize();
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
@@ -147,6 +147,107 @@ for (const k of Object.keys(ART_B64)) {
     const im = new Image(); im.src = ART_URL[k]; ART_IMG[k] = im;
   } catch (e) { ART_URL[k] = null; }
 }
+
+// ===== 像素精灵（代码绘制，VS 风） =====
+function makeSprite(rows, pal, px) {
+  const c = document.createElement('canvas'); c.width = rows[0].length * px; c.height = rows.length * px;
+  const g = c.getContext('2d');
+  rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const col = pal[row[x]]; if (col) { g.fillStyle = col; g.fillRect(x * px, y * px, px, px); } } });
+  return c;
+}
+const PX = 3;
+const SPRITES = {};
+function defSprites() {
+  SPRITES.zheng = makeSprite([
+    "....w...........",
+    "...www..........",
+    "..rrrrr.........",
+    ".rrrrrrr..r.....",
+    "rrrrrrrrrrr.....",
+    "rRrrrrrrrrrr....",
+    ".rrrrrrrrrrr....",
+    "..g.gggg.g......",
+    "..k.k..k.k......",
+    "..k.k..k.k......",
+  ], { r:'#c63a2e', R:'#8e2318', w:'#f3e2b3', g:'#d9a441', k:'#3a2320' }, PX);
+  SPRITES.fox = makeSprite([
+    "..............",
+    ".w....w....w..",
+    ".ww..www..ww..",
+    "..wwwwwwwww...",
+    "...wwwwwww....",
+    "....wwwww.....",
+    "...wwwwwww....",
+    "....w.w.w.....",
+    "....k.k.k.....",
+    "....k...k.....",
+  ], { w:'#e8e4da', k:'#4a4038' }, PX);
+  SPRITES.bifang = makeSprite([
+    ".....rr.......",
+    "....rrrr......",
+    "....rerr......",
+    "..rrrrrr......",
+    ".rrrrrrrr.....",
+    ".grrrrrrr.....",
+    "..rrrrrr......",
+    "...rrrr.......",
+    "....k.........",
+    "....kk........",
+  ], { r:'#d84a26', e:'#ffe97a', g:'#d9a441', k:'#5a2c14' }, PX);
+  SPRITES.hunter = makeSprite([
+    "....kkkk......",
+    "...kkkkkk.....",
+    "....ffff......",
+    "...ddddd......",
+    "..ddddddd.....",
+    "...ddddd......",
+    "....d.d.......",
+    "....k.k.......",
+    "...kk.kk......",
+  ], { k:'#2c2c34', f:'#d9b48a', d:'#3d4a3a' }, PX);
+  SPRITES.sword = makeSprite([
+    ".....s........",
+    "....fff.......",
+    "...bbbbb...s..",
+    "..bbbbbbb.s...",
+    "...bbbbb......",
+    "...bbbbb......",
+    "....b.b.......",
+    "....k.k.......",
+    "...kk.kk......",
+  ], { s:'#cfd8dc', f:'#d9b48a', b:'#3a5a8c', k:'#263238' }, PX);
+  SPRITES.gudiao = makeSprite([
+    "..............",
+    "..bb..........",
+    ".bbbb.........",
+    ".bebbbbbb.....",
+    "..bbbbbbbbb...",
+    "...bbbbbb.....",
+    "....b..b......",
+    "...yy..yy.....",
+  ], { b:'#7a5a38', e:'#ffe97a', y:'#d9a441' }, PX);
+  SPRITES.tianbing = makeSprite([
+    "....gggg......",
+    "...gggggg.....",
+    "....ffff......",
+    "..gggggggg....",
+    ".gggggggggg...",
+    "..gggggggg....",
+    "....g..g......",
+    "....k..k......",
+    "...kk..kk.....",
+  ], { g:'#c9a227', f:'#d9b48a', k:'#4a3a14' }, PX);
+}
+defSprites();
+function drawSpr(img, x, y, size, flip) {
+  if (!img) return;
+  const w = size, h = size * img.height / img.width;
+  ctx.save();
+  if (flip) { ctx.translate(x, y); ctx.scale(-1, 1); ctx.drawImage(img, -w / 2, -h / 2, w, h); }
+  else ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
+  ctx.restore();
+}
+
 // ===== V3.1 数据 =====
 const BEASTS = {
   zheng: { name:'狰', status:'bleed', statusName:'流血', growthPer:0.06, growthCap:0.30,
@@ -264,7 +365,7 @@ function newGame() {
     running:false, paused:false, over:false, t:0, lastTs:0,
     map: selMap, pts: makePoints(),
     px:1200, py:1300, hp:110, maxhp:110, level:1, xp:0, xpNext:6,
-    kills:0, stones:0, keys:0, paidOut:0, revived:false, extraRevives:0,
+    kills:0, stones:0, keys:0, paidOut:0, revived:false, extraRevives:0, face:1,
     beast: selBeast, stage:0, evoReady:0,
     attr: Object.assign({}, b.attr), growth:0,
     basicLv:1, sigLv:1, sigCd:0, fused:false, fusedThunder:false,
@@ -684,6 +785,7 @@ function update(dt) {
   const ml = Math.hypot(mx, my), sd = stageDef();
   const spd = 218 * sd.spd * (1 + (G.attr.agi - 10) * 0.012);
   if (ml > 0.12) {
+    if (mx > 0.1) G.face = 1; else if (mx < -0.1) G.face = -1;
     mx /= Math.max(1, ml); my /= Math.max(1, ml);
     G.px = clamp(G.px + mx * spd * dt, 26, WORLD - 26);
     G.py = clamp(G.py + my * spd * dt, 26, WORLD - 26);
@@ -840,11 +942,13 @@ function render() {
   for (const d of G.decoys) { ctx.globalAlpha = 0.45; ctx.font = '26px serif'; ctx.fillText('🦊', d.x + ox, d.y + oy + 9); ctx.globalAlpha = 1; }
   if (G.actives.yuelun) { const lv = G.actives.yuelun, n = 1 + Math.floor(lv / 2), R = (62 + lv * 6) * aArea(); ctx.font = '20px serif'; for (let i = 0; i < n; i++) { const a = (G.orbitA || 0) + i * Math.PI * 2 / n; ctx.fillText('🌙', G.px + Math.cos(a) * R + ox, G.py + Math.sin(a) * R + oy + 7); } }
   for (const e of G.enemies) {
-    ctx.font = (e.boss ? 62 : e.r + 14) + 'px serif';
     if (e.hitT > 0) ctx.globalAlpha = 0.55;
-    let emo = e.emo;
-    if (e.charmT > 0) emo = '💜'; else if (e.frostT > 0) emo = '❄️';
-    ctx.fillText(emo, e.x + ox, e.y + oy + (e.r + 8));
+    const sprKey = e.boss ? ((e.btype === 'ranged' || e.btype === 'barrage') ? 'tianbing' : 'zheng') : e.kind;
+    const sprImg = SPRITES[sprKey];
+    if (e.charmT > 0) { ctx.fillStyle = 'rgba(200,80,220,0.30)'; ctx.beginPath(); ctx.arc(e.x + ox, e.y + oy, e.r + 8, 0, 7); ctx.fill(); }
+    if (e.frostT > 0) { ctx.fillStyle = 'rgba(160,220,255,0.30)'; ctx.beginPath(); ctx.arc(e.x + ox, e.y + oy, e.r + 8, 0, 7); ctx.fill(); }
+    if (sprImg) drawSpr(sprImg, e.x + ox, e.y + oy, e.boss ? 96 : e.r * 2.6, G.px < e.x);
+    else { ctx.font = (e.boss ? 62 : e.r + 14) + 'px serif'; ctx.fillText(e.emo, e.x + ox, e.y + oy + (e.r + 8)); }
     ctx.globalAlpha = 1;
     ctx.font = '11px serif';
     let tags = '';
@@ -860,8 +964,10 @@ function render() {
   for (const p of G.parts) { ctx.fillStyle = p.color; ctx.globalAlpha = 1 - p.t / p.life; ctx.beginPath(); ctx.arc(p.x + ox, p.y + oy, p.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   const sd = stageDef();
   if (G.stage >= 1) { ctx.fillStyle = 'rgba(255,217,77,0.18)'; ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, sd.size + 16, 0, 7); ctx.fill(); }
-  const artImg = ART_IMG[G.beast];
-  if (artImg && artImg.complete && artImg.naturalWidth > 0) {
+  const sprP = SPRITES[G.beast];
+  if (sprP) {
+    drawSpr(sprP, G.px + ox, G.py + oy, sd.size * 2.3 + G.stage * 8, G.face < 0);
+  } else if (false) {
     const R = sd.size * 0.98, cxp = G.px + ox, cyp = G.py + oy;
     ctx.save();
     ctx.beginPath(); ctx.arc(cxp, cyp, R, 0, 7); ctx.clip();
