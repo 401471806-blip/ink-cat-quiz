@@ -91,7 +91,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 
 <div class="overlay" id="startOv">
   <h1>山海经幸存者</h1>
-  <div class="sub">V3.21 · 地形融合版 · 15分钟三段劫</div>
+  <div class="sub">V3.22 · 技能解锁版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
   <div class="beastrow" id="beastRow"></div>
@@ -105,6 +105,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
   <div class="sub" style="margin:10px 0 2px">成就</div>
   <div class="small" id="achvMsg" style="color:#ffd94d"></div>
   <div id="achvBox"></div>
+  <div class="small" id="poolMsg" style="color:#9fd8a8"></div>
   <div class="small">操作：拖动摇杆 / WASD · 大招按钮或空格<br>灵脉、灵泉、草丛、祭坛、宝箱、瘴气、石碑、传送阵，靠近点绿色按钮互动</div>
 </div>
 
@@ -160,6 +161,7 @@ const store = {
   get dex() { try { return JSON.parse(safeLS.get('shj_dex') || '[]'); } catch(e) { return []; } }, set dex(v) { safeLS.set('shj_dex', JSON.stringify(v)); },
   get maps() { try { return JSON.parse(safeLS.get('shj_maps') || '["dahuang"]'); } catch(e) { return ['dahuang']; } }, set maps(v) { safeLS.set('shj_maps', JSON.stringify(v)); },
   get relics() { try { return JSON.parse(safeLS.get('shj_relics') || '[]'); } catch(e) { return []; } }, set relics(v) { safeLS.set('shj_relics', JSON.stringify(v)); },
+  get found() { try { return JSON.parse(safeLS.get('shj_found') || '[]'); } catch(e) { return []; } }, set found(v) { safeLS.set('shj_found', JSON.stringify(v)); },
   get owned() { try { return JSON.parse(safeLS.get('shj_owned') || '["zheng"]'); } catch(e) { return ['zheng']; } }, set owned(v) { safeLS.set('shj_owned', JSON.stringify(v)); },
   get elig() { try { return JSON.parse(safeLS.get('shj_elig') || '[]'); } catch(e) { return []; } }, set elig(v) { safeLS.set('shj_elig', JSON.stringify(v)); },
   get clears() { try { return JSON.parse(safeLS.get('shj_clears') || '[]'); } catch(e) { return []; } }, set clears(v) { safeLS.set('shj_clears', JSON.stringify(v)); },
@@ -865,7 +867,7 @@ function spawnCage() {
   if (!cand) { G.cageDone = true; return; }
   let x = 1200, y = 1200, tries = 0;
   do { x = rand(300, WORLD - 300); y = rand(300, WORLD - 300); tries++; } while (dist2({x, y}, {x: G.px, y: G.py}) < 520 * 520 && tries < 12);
-  G.cage = { beast: cand, x, y, t: 60 };
+  G.cage = { beast: cand, x, y, t: 60 }; dropSkill('huixuan', x + 46, y + 12);
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; spawnEnemy('hunter', x + Math.cos(a) * 95, y + Math.sin(a) * 95); G.enemies[G.enemies.length - 1].cageGuard = true; }
   banner('兽笼出现！限时解救 ' + BEASTS[cand].name, 2400);
 }
@@ -903,7 +905,7 @@ function onBossDown(e) { addRing(e.x, e.y, 170, '#ffd94d'); burstParts(e.x, e.y,
   G.stones += stoneGain(300); G.bossKilled++;
   floatText(e.x, e.y, '斩杀劫主 +' + stoneGain(300) + '灵石', '#ffd94d');
   banner('斩杀' + e.name + '！+' + stoneGain(300) + '灵石', 2200);
-  if (!store.relics.includes('p_critd')) dropRelic('p_critd', e.x, e.y);
+  if (!store.relics.includes('p_critd')) dropRelic('p_critd', e.x, e.y); dropSkill('luoxing', e.x - 42, e.y);
   if (G.boss === e) G.boss = null;
 }
 function bossTick(dt) {
@@ -927,12 +929,13 @@ function eventTick(dt) {
 }
 // ===== 遗物 =====
 function dropRelic(id, x, y) { if (store.relics.includes(id)) return; if (G.relicDrops.some(r => r.id === id)) return; G.relicDrops.push({ id, x, y }); }
+function dropSkill(id, x, y) { if (store.found.includes(id)) return; if (G.relicDrops.some(r => r.id === id)) return; G.relicDrops.push({ id, x, y, skill: true }); }
 function relicTick() {
   for (const r of G.relicDrops) {
     if (dist2(r, {x:G.px,y:G.py}) < 40 * 40) {
       r.got = true;
-      const arr = store.relics; arr.push(r.id); store.relics = arr;
-      banner('📜 获得遗物【' + RELIC_PASS[r.id].name + '】！已加入技能池', 2600);
+      if (r.skill) { const arr = store.found; arr.push(r.id); store.found = arr; banner('获得秘籍【' + ((GACT[r.id] || PASS[r.id] || {}).name || r.id) + '】！已加入技能池', 2600); }
+      else { const arr = store.relics; arr.push(r.id); store.relics = arr; banner('获得遗物【' + RELIC_PASS[r.id].name + '】！已加入技能池', 2600); }
     }
   }
   G.relicDrops = G.relicDrops.filter(r => !r.got);
@@ -943,7 +946,7 @@ function computeNearAction() {
   const P = { x: G.px, y: G.py }, pts = G.pts;
   nearAction = null;
   for (const v of pts.veins) if (v.cd <= 0 && dist2(P, v) < 60*60) nearAction = { label:'采集灵脉', fn: () => { v.cd = 90; G.stones += stoneGain(40); floatText(v.x, v.y, '+' + stoneGain(40) + ' 灵石', '#7ae2ff'); } };
-  if (!nearAction) for (const c of pts.chests) if (!c.opened && dist2(P, c) < 60*60) nearAction = G.keys > 0 ? { label:'开宝箱（钥匙-1）', fn: () => { G.keys--; c.opened = true; G.chestOpened++; chestReward(c); if (G.chestOpened === 1 && !store.relics.includes('p_crit')) dropRelic('p_crit', c.x, c.y - 40); } } : { label:'需要钥匙（杀天兵掉）', fn: null };
+  if (!nearAction) for (const c of pts.chests) if (!c.opened && dist2(P, c) < 60*60) nearAction = G.keys > 0 ? { label:'开宝箱（钥匙-1）', fn: () => { G.keys--; c.opened = true; G.chestOpened++; chestReward(c); if (G.chestOpened === 1 && !store.relics.includes('p_crit')) dropRelic('p_crit', c.x, c.y - 40); dropSkill('liansuo', c.x + 34, c.y - 40); } } : { label:'需要钥匙（杀天兵掉）', fn: null };
   if (!nearAction && pts.altar.cd <= 0 && dist2(P, pts.altar) < 70*70) nearAction = { label:'祭坛献祭（-25%血）', fn: doAltar };
   if (!nearAction) for (const s of pts.steles) if (!s.used && dist2(P, s) < 55*55) nearAction = { label:'🗿 读碑', fn: () => doStele(s) };
   if (!nearAction && G.portalCd <= 0) {
@@ -959,7 +962,7 @@ function chestReward(c) {
 }
 function doAltar() { G.st.altar++;
   G.hp = Math.max(1, G.hp - G.maxhp * 0.25); G.pts.altar.cd = 180;
-  if (!G.altarUsed) { G.altarUsed = true; if (!store.relics.includes('p_revive')) dropRelic('p_revive', G.pts.altar.x, G.pts.altar.y - 50); }
+  if (!G.altarUsed) { G.altarUsed = true; if (!store.relics.includes('p_revive')) dropRelic('p_revive', G.pts.altar.x, G.pts.altar.y - 50); dropSkill('duzhang', G.pts.altar.x + 38, G.pts.altar.y - 50); }
   const buffs = [
     () => { G.attr.str += 3; return '祭坛祝福：气力+3'; },
     () => { G.attr.agi += 3; return '祭坛祝福：身法+3'; },
@@ -989,6 +992,11 @@ function fusionReady() {
   }
   return null;
 }
+const BASE_ACT = ['jianqi', 'xuanfeng', 'dilie'];
+const BASE_PASS = ['p_str', 'p_agi', 'p_con', 'p_int'];
+const ACH_PASS = { p_armorpen: 'a_b1', p_spd2: 'a_cr', p_dur: 'a_mi', abnorm: 'a_st', p_cd: 'a_k1', p_per: 'a_d1', p_cha: 'a_c1' };
+function actUnlocked(id) { return BASE_ACT.includes(id) || store.found.includes(id); }
+function passUnlocked(id) { return BASE_PASS.includes(id) || store.found.includes(id) || (ACH_PASS[id] && store.achv.includes(ACH_PASS[id])); }
 function buildPool() {
   const cands = [];
   const f = fusionReady();
@@ -997,6 +1005,7 @@ function buildPool() {
   if (G.basicLv < 5) cands.push({ id: 'basic', emo: '🐾', name: BEASTS[G.beast].atkName + '精进', desc: '普攻伤害+18%（' + G.basicLv + '/5）', w: 3 });
   if (G.sigLv < 3) cands.push({ id: 'sig', emo: '🌟', name: BEASTS[G.beast].sigName + '强化', desc: '招牌技威力+50%（' + G.sigLv + '/3）', w: 2 });
   for (const id of Object.keys(GACT)) {
+    if (!actUnlocked(id)) continue;
     const lv = G.actives[id] || 0;
     if (lv >= 5) continue;
     if (lv === 0 && activeSlots() >= 6) continue;
@@ -1006,6 +1015,7 @@ function buildPool() {
   const passDefs = Object.assign({}, PASS, {});
   for (const r of Object.keys(RELIC_PASS)) if (store.relics.includes(r)) passDefs[r] = RELIC_PASS[r];
   for (const id of Object.keys(passDefs)) {
+    if (!RELIC_PASS[id] && !passUnlocked(id)) continue;
     const lv = G.passes[id] || 0, mx = passDefs[id].max || 5;
     if (lv >= mx) continue;
     if (lv === 0 && passiveSlots() >= 6) continue;
@@ -1578,6 +1588,8 @@ function renderStart() {
   const ab = $('achvBox');
   if (ab) ab.innerHTML = ACHV.map(a => { const cur = Math.min(statVal(a.stat), a.target), done = store.achv.includes(a.id); return '<div class="achvrow' + (done ? ' done' : '') + '"><span>' + (done ? '✓ ' : '') + a.name + '</span><span class="aprog">' + a.desc + ' · ' + cur + '/' + a.target + (a.qual ? ' · 给资格' : (a.reward ? ' · 奖' + a.reward + '灵石' : '')) + '</span></div>'; }).join('');
   if (freshAchv.length) $('achvMsg').textContent = '成就达成：' + freshAchv.map(a => a.name).join('、');
+  { const ns = freshAchv.map(a => a.id).filter(id => Object.values(ACH_PASS).includes(id)).map(id => PASS[Object.keys(ACH_PASS).find(k => ACH_PASS[k] === id)].name); if (ns.length) $('achvMsg').textContent += ' · 新技能入池：' + ns.join('、'); }
+  { const pm = $('poolMsg'); if (pm) pm.textContent = '技能池：主动 ' + Object.keys(GACT).filter(actUnlocked).length + '/' + Object.keys(GACT).length + ' · 被动 ' + (Object.keys(PASS).filter(passUnlocked).length + store.relics.length) + '/' + (Object.keys(PASS).length + 4) + ' — 其余技能藏在关卡秘籍（石碑/灵泉/瘴气/宝箱/祭坛/解救/劫主）、成就与商店里'; }
   const bd = BEASTS[selBeast];
   $('beastDetail').textContent = '六维 气力' + bd.attr.str + ' · 身法' + bd.attr.agi + ' · 体魄' + bd.attr.con + ' · 灵慧' + bd.attr.int + ' · 神识' + bd.attr.per + ' · 神采' + bd.attr.cha + '（' + bd.name + '每3级成长：' + bd.statusName + '概率提升）';
   const mr = $('mapRow'); mr.innerHTML = '';
@@ -1617,6 +1629,9 @@ $('btnStart').addEventListener('click', () => { setTimeout(refreshSkillBar, 60);
   delete G.passes.fantian;
   dexAdd(selBeast);
   if (!store.relics.includes('p_multi')) dropRelic('p_multi', G.pts.miasma.x, G.pts.miasma.y);
+  dropSkill('tianhuo', G.pts.miasma.x + 48, G.pts.miasma.y + 34);
+  if (G.pts.steles[0]) dropSkill('yujian', G.pts.steles[0].x + 30, G.pts.steles[0].y - 30);
+  if (G.pts.springs[0]) dropSkill('p_area', G.pts.springs[0].x + 26, G.pts.springs[0].y - 40);
   $('startOv').classList.add('hidden'); $('endOv').classList.add('hidden');
   $('hud').style.display = 'block'; $('topInfo').style.display = 'block'; $('ultBtn').style.display = 'block';
   banner('🌋 ' + MAPS[selMap].name + ' · 活过15分钟，渡劫飞升！', 2200);
