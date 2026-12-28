@@ -41,7 +41,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 .beastcard .nm { font-size:15px; font-weight:700; margin:3px 0; }
 .beastcard .ds { font-size:11px; color:#bdb28c; line-height:1.5; }
 .beastcard.lock { opacity:.62; }
-.beastcard.lock img { filter:grayscale(.8); }
+.beastcard.lock img { filter:brightness(0); opacity:.88; background:radial-gradient(circle, rgba(242,231,201,.22), rgba(242,231,201,.04) 72%); border-radius:50%; }
 #achvBox { text-align:left; max-height:168px; overflow-y:auto; margin:2px auto; max-width:430px; }
 .achvrow { display:flex; justify-content:space-between; gap:8px; font-size:11.5px; padding:3px 2px; border-bottom:1px solid rgba(242,231,201,.08); color:#cfc39d; }
 .achvrow.done { color:#8fce7a; }
@@ -64,7 +64,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 .shopitem button { margin-top:5px; background:#8a6d1f; color:#ffeeb0; border:none; padding:5px 14px; border-radius:12px; font-size:12.5px; }
 .shopitem button:disabled { background:#444; color:#999; }
 .dexitem { width:64px; text-align:center; font-size:11px; color:#8f8663; padding:5px 2px; }
-.dexitem .emo { font-size:27px; filter:grayscale(1) brightness(.5); }
+.dexitem .emo { font-size:27px; filter:brightness(0); opacity:.75; }
 .dexitem.got { color:#f2e7c9; }
 .dexitem.got .emo { filter:none; }
 .wallet { font-size:15px; color:#ffd94d; margin:5px 0; }
@@ -92,7 +92,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 <div class="overlay" id="startOv">
   <h1>大荒有兽</h1>
   <div class="sub">山海经异兽 · 渡劫幸存者</div>
-  <div class="sub">V3.30 · 更名版 · 15分钟三段劫</div>
+  <div class="sub">V3.31 · 剪影版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div style="margin:6px 0 2px"><button class="bigbtn" id="btnAdStone" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdGuide" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdTrial" style="font-size:13px;padding:7px 13px"></button></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
