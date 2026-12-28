@@ -95,7 +95,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 <div class="overlay" id="startOv">
   <h1>大荒有兽</h1>
   <div class="sub">山海经异兽 · 渡劫幸存者</div>
-  <div class="sub">V3.33 · 冷却特效+爪击重做版 · 15分钟三段劫</div>
+  <div class="sub">V3.34 · 围攻解救+灵泉草丛限时版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div style="margin:6px 0 2px"><button class="bigbtn" id="btnAdStone" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdGuide" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdTrial" style="font-size:13px;padding:7px 13px"></button></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
@@ -877,18 +877,22 @@ function spawnCage() {
   if (!cand) { G.cageDone = true; return; }
   let x = 1200, y = 1200, tries = 0;
   do { x = rand(300, WORLD - 300); y = rand(300, WORLD - 300); tries++; } while (dist2({x, y}, {x: G.px, y: G.py}) < 520 * 520 && tries < 12);
-  G.cage = { beast: cand, x, y, t: 60 }; dropSkill('huixuan', x + 46, y + 12);
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; spawnEnemy('hunter', x + Math.cos(a) * 95, y + Math.sin(a) * 95); G.enemies[G.enemies.length - 1].cageGuard = true; }
-  banner('兽笼出现！限时解救 ' + BEASTS[cand].name, 2400);
+  G.cage = { beast: cand, x, y, t: 60, siegeT: 0.5, shk: 0 }; dropSkill('huixuan', x + 46, y + 12);
+  const gk = ['sword', 'sword', 'sword', 'sword', 'tianbing', 'tianbing'];
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; spawnEnemy(gk[i], x + Math.cos(a) * 95, y + Math.sin(a) * 95); const ge = G.enemies[G.enemies.length - 1]; ge.cageGuard = true; ge.name = '围攻修士'; }
+  banner('修士围攻兽笼！击退围攻者，解救 ' + BEASTS[cand].name + '（60秒）', 2600);
 }
 
 function buildObstacles() { G.obstacles = G.decor.filter(d => d.h >= 58 && d.img !== 'prop-grass').map(d => ({ x: d.x, y: d.y - d.h * 0.30, r: d.h * 0.40 })).concat(G.pts.veins.map(v => ({ x: v.x, y: v.y - 16, r: 32 })), [{ x: G.pts.altar.x, y: G.pts.altar.y - 20, r: 40 }], G.pts.chests.map(c => ({ x: c.x, y: c.y - 14, r: 32 })), G.pts.steles.map(st => ({ x: st.x, y: st.y - 20, r: 30 }))); }
 function collidePt(x, y, rad) { if (!G.obstacles) buildObstacles(); for (const o of G.obstacles) { const dx = x - o.x, dy = y - o.y, rr = o.r + rad, d2 = dx * dx + dy * dy; if (d2 < rr * rr) { if (d2 > 0.01) { const d = Math.sqrt(d2); x = o.x + dx / d * rr; y = o.y + dy / d * rr; } else { x = o.x + rr; } } } return { x, y }; }
 function cageTick(dt) {
   if (!G.cage) { if (!G.cageDone && G.t >= G.cageAt) spawnCage(); return; }
-  const c = G.cage; c.t -= dt;
-  const alive = G.enemies.some(e => e.cageGuard && !e.dead);
-  if (!alive) { const el = store.elig; if (!el.includes(c.beast)) { el.push(c.beast); store.elig = el; } banner('解救成功！' + BEASTS[c.beast].name + ' 获得购买资格', 2600); G.cage = null; G.cageDone = true; }
+  const c = G.cage; c.t -= dt; c.shk = Math.max(0, (c.shk || 0) - dt);
+  const guards = G.enemies.filter(e => e.cageGuard && !e.dead);
+  if (guards.length) { c.siegeT = (c.siegeT || 0) - dt; if (c.siegeT <= 0) { c.siegeT = 1.1; const g = guards[Math.floor(Math.random() * guards.length)]; addBolt(g.x, g.y - 12, c.x + rand(-16, 16), c.y - 8 + rand(-8, 8), '#ffd9a0'); addRing(c.x, c.y, 30, '#ff9a66'); c.shk = 0.25; } }
+  const alive = guards.length > 0;
+  if (!alive && dist2({x:G.px,y:G.py}, c) < 760 * 760) { const el = store.elig; if (!el.includes(c.beast)) { el.push(c.beast); store.elig = el; } banner('解救成功！' + BEASTS[c.beast].name + ' 获得购买资格', 2600); G.cage = null; G.cageDone = true; }
+  else if (!alive && !c.cleared) { c.cleared = true; banner('围攻修士已肃清！赶回兽笼完成解救', 2400); }
   else if (c.t <= 0) { banner('兽笼被毁……下局再来', 2000); for (const e of G.enemies) if (e.cageGuard) e.cageGuard = false; G.cage = null; G.cageDone = true; }
 }
 // ===== Boss 与事件 =====
@@ -1198,7 +1202,7 @@ function update(dt) {
   }
   G.hp = Math.min(G.maxhp, G.hp + Math.max(0, (G.attr.con - 10) * 0.06) * dt);
   if (playerInMiasma()) { G.hp -= 2 * dt; floatTick('瘴气蚀体', '#b48ae0'); if (G.hp <= 0) { endGame(false); return; } }
-  for (const s of G.pts.springs) if (s.pool > 0 && dist2({x:G.px,y:G.py}, s) < 70*70) { const h = Math.min(4 * dt, s.pool); G.hp = Math.min(G.maxhp, G.hp + h); s.pool -= h; }
+  for (const s of G.pts.springs) { if ((s.cd || 0) > 0) s.cd -= dt; const inS = dist2({x:G.px,y:G.py}, s) < 70*70; if (inS && s.pool > 0 && (s.cd || 0) <= 0) { const h = Math.min(4 * dt, s.pool); G.hp = Math.min(G.maxhp, G.hp + h); s.pool -= h; s.win = (s.win || 0) + dt; if (s.win >= 5) { s.cd = 30; s.win = 0; floatText(G.px, G.py - 44, '灵泉力竭 · 冷却30秒', '#8fd8ff'); } } else if (!inS) s.win = 0; }
   for (const v of G.pts.veins) if (v.cd > 0) v.cd -= dt;
   if (G.pts.altar.cd > 0) G.pts.altar.cd -= dt;
   if (G.portalCd > 0) G.portalCd -= dt;
@@ -1237,7 +1241,11 @@ function update(dt) {
   G.projs = G.projs.filter(p => p.life > 0);
   for (const p of G.eprojs) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (dist2(p, {x:G.px,y:G.py}) < 20*20) { hurtPlayer(p.dmg); p.life = 0; } }
   G.eprojs = G.eprojs.filter(p => p.life > 0);
-  const inGrass = playerInGrass();
+  const inGrassRaw = playerInGrass();
+  if ((G.grassCd || 0) > 0) G.grassCd -= dt;
+  if (inGrassRaw && (G.grassCd || 0) <= 0) { G.grassHide = (G.grassHide || 0) + dt; if (G.grassHide >= 4) { G.grassCd = 6; G.grassHide = 0; floatText(G.px, G.py - 44, '草丛藏不住了！', '#bfe3a0'); } }
+  if (!inGrassRaw) G.grassHide = 0;
+  const inGrass = inGrassRaw && (G.grassCd || 0) <= 0;
   for (const e of G.enemies) {
     if (e.dead) continue;
     if (e.hitT > 0) e.hitT -= dt;
@@ -1258,6 +1266,7 @@ function update(dt) {
     } else {
       for (const d of G.decoys) { if (dist2(e, d) < 300*300) { tx = d.x; ty = d.y; isDecoy = true; break; } }
       if (inGrass && !e.elite && !isDecoy) { tx = e.x + Math.sin(G.t + e.y) * 30; ty = e.y + Math.cos(G.t + e.x) * 30; }
+      if (e.cageGuard && G.cage && dist2(e, G.cage) > 300 * 300) { tx = G.cage.x; ty = G.cage.y; }
     }
     const a = Math.atan2(ty - e.y, tx - e.x);
     let want = e.r + 16;
@@ -1427,7 +1436,7 @@ function render() {
   if (G.decals) for (const dc of G.decals) { dc.t += 0.016; const dim = FX_IMG[dc.fx]; if (dim && dim.complete && dim.naturalWidth > 0 && dc.t < dc.life) { ctx.save(); ctx.translate(dc.x + ox, dc.y + oy); ctx.rotate(dc.ang); ctx.globalAlpha = 0.55 * (1 - dc.t / dc.life); const dr = dc.r; ctx.drawImage(dim, -dr, -dr, dr * 2, dr * 2); ctx.restore(); } }
   if (G.decals) G.decals = G.decals.filter(dc => dc.t < dc.life);
   for (const v of pts.veins) drawPt('pt-vein', v.x + ox, v.y + oy, 60, v.cd > 0 ? 0.35 : 1);
-  for (const sp of pts.springs) drawPt('pt-spring', sp.x + ox, sp.y + oy, 64, sp.pool > 0 ? 1 : 0.3);
+  for (const sp of pts.springs) drawPt('pt-spring', sp.x + ox, sp.y + oy, 64, sp.pool > 0 ? ((sp.cd || 0) > 0 ? 0.45 : 1) : 0.3);
   drawPt('pt-altar', pts.altar.x + ox, pts.altar.y + oy, 70, pts.altar.cd > 0 ? 0.45 : 1);
   for (const c of pts.chests) if (!c.opened) drawPt('pt-chest', c.x + ox, c.y + oy, 56, 1);
   for (const st of pts.steles) drawPt('pt-stele', st.x + ox, st.y + oy, 66, st.used ? 0.4 : 1);
@@ -1436,14 +1445,14 @@ function render() {
   dSwirl(pts.portalB.x + ox, pts.portalB.y + oy, 12, 'rgba(120,220,255,0.85)', -G.t * 2.2);
   const nearP = (x, y, rr) => { const dx = G.px - x, dy = G.py - y; return dx * dx + dy * dy < rr * rr; };
   for (const v of pts.veins) if (nearP(v.x, v.y, 185)) drawLabel(v.x + ox, v.y + oy - 56, '灵脉', v.cd > 0 ? '冷却中' : '站定采集 · 灵石+40');
-  for (const sp of pts.springs) if (nearP(sp.x, sp.y, 185)) drawLabel(sp.x + ox, sp.y + oy - 58, '灵泉', sp.pool > 0 ? '站泉中回复生命' : '已干涸');
+  for (const sp of pts.springs) if (nearP(sp.x, sp.y, 185)) drawLabel(sp.x + ox, sp.y + oy - 58, '灵泉', sp.pool > 0 ? ((sp.cd || 0) > 0 ? '冷却中 ' + Math.ceil(sp.cd) + '秒' : '泡泉回血 · 单次限5秒') : '已干涸');
   if (nearP(pts.altar.x, pts.altar.y, 195)) drawLabel(pts.altar.x + ox, pts.altar.y + oy - 62, '祭坛', pts.altar.cd > 0 ? '冷却中' : '献祭25%生命 · 换祝福');
   for (const c of pts.chests) if (!c.opened && nearP(c.x, c.y, 185)) drawLabel(c.x + ox, c.y + oy - 50, '宝箱', '需钥匙开箱 · 现有 ' + G.keys + ' 把');
   for (const st of pts.steles) if (!st.used && nearP(st.x, st.y, 185)) drawLabel(st.x + ox, st.y + oy - 60, '上古石碑', '读碑 · 本局增益');
   if (nearP(pts.portalA.x, pts.portalA.y, 175)) drawLabel(pts.portalA.x + ox, pts.portalA.y + oy - 66, '传送阵', '踏入传送到另一端');
   if (nearP(pts.portalB.x, pts.portalB.y, 175)) drawLabel(pts.portalB.x + ox, pts.portalB.y + oy - 66, '传送阵', '踏入传送到另一端');
   if (nearP(pts.miasma.x, pts.miasma.y, pts.miasma.r + 120)) drawLabel(pts.miasma.x + ox, pts.miasma.y + oy - pts.miasma.r - 12, '瘴气区', '持续掉血 · 怪物掉落翻倍');
-  for (const g of pts.grass) if (nearP(g.x, g.y, 115)) { drawLabel(g.x + ox, g.y + oy - 46, '草丛', '近战怪丢失目标'); break; }
+  for (const g of pts.grass) if (nearP(g.x, g.y, 115)) { drawLabel(g.x + ox, g.y + oy - 46, '草丛', (G.grassCd || 0) > 0 ? '已被发现 · 冷却' + Math.ceil(G.grassCd) + '秒' : '藏身限4秒 · 近战怪丢失目标'); break; }
   for (const pt of G.patches) { ctx.fillStyle = 'rgba(255,110,40,0.20)'; ctx.beginPath(); ctx.arc(pt.x + ox, pt.y + oy, pt.r, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,170,60,0.16)'; ctx.beginPath(); ctx.arc(pt.x + ox, pt.y + oy, pt.r * 0.6, 0, 7); ctx.fill(); }
   for (const z of G.zones) { const zx = z.x + ox, zy = z.y + oy, fl = 0.75 + 0.25 * Math.sin(G.t * 9 + z.x); if (z.kind === 'poison') { ctx.fillStyle = 'rgba(90,160,60,0.20)'; ctx.beginPath(); ctx.arc(zx, zy, z.r, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(140,220,90,0.13)'; ctx.beginPath(); ctx.arc(zx - z.r * 0.25, zy - z.r * 0.15, z.r * 0.62, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(168,224,99,0.4)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(zx, zy, z.r, 0, 7); ctx.stroke(); } else { ctx.fillStyle = 'rgba(255,100,30,' + (0.16 * fl + 0.06) + ')'; ctx.beginPath(); ctx.arc(zx, zy, z.r, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,170,60,' + (0.20 * fl + 0.05) + ')'; ctx.beginPath(); ctx.arc(zx, zy, z.r * 0.58, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,140,50,0.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(zx, zy, z.r, 0, 7); ctx.stroke(); } }
   for (const c of G.cracks) { ctx.strokeStyle = 'rgba(30,20,12,' + (0.8 * (1 - c.t / c.life)) + ')'; ctx.lineWidth = 2.6; for (const ln of c.lines) { ctx.beginPath(); ln.forEach((pt, i) => { if (i === 0) ctx.moveTo(pt.x + ox, pt.y + oy); else ctx.lineTo(pt.x + ox, pt.y + oy); }); ctx.stroke(); } }
@@ -1451,7 +1460,7 @@ function render() {
   for (const mt of G.meteors) { const mx = mt.x + ox, my = mt.y + oy; ctx.strokeStyle = 'rgba(255,90,40,' + (0.5 + 0.4 * Math.sin(G.t * 26)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mx, my, 34, 0, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(255,150,60,0.85)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(mx + 130, my - 170); ctx.lineTo(mx + 26, my - 34); ctx.stroke(); }
   for (const wv of G.waves) { if (wv.r < 8) continue; ctx.strokeStyle = 'rgba(255,120,80,0.75)'; ctx.lineWidth = 13; ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, wv.r, 0, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(255,210,140,0.5)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(G.px + ox, G.py + oy, wv.r - 14, 0, 7); ctx.stroke(); }
   for (const r of G.relicDrops) { ctx.strokeStyle = 'rgba(255,217,77,' + (0.5 + 0.3 * Math.sin(G.t * 4)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r.x + ox, r.y + oy, 27, 0, 7); ctx.stroke(); drawPt('pt-relic', r.x + ox, r.y + oy + Math.sin(G.t * 2.4) * 3, 56, 1); }
-  if (G.cage) { const c = G.cage, cx = c.x + ox, cy = c.y + oy; const sim = SPRT_IMG[c.beast]; if (sim && sim.complete && sim.naturalWidth) drawSprImg(sim, cx, cy + 4, 50, false, {}); ctx.strokeStyle = '#c9a86a'; ctx.lineWidth = 2; ctx.strokeRect(cx - 27, cy - 30, 54, 62); ctx.beginPath(); for (let i = -1; i <= 1; i++) { ctx.moveTo(cx + i * 13.5, cy - 30); ctx.lineTo(cx + i * 13.5, cy + 32); } ctx.stroke(); ctx.fillStyle = '#ffd94d'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('解救' + BEASTS[c.beast].name + ' ' + Math.ceil(c.t) + 's', cx, cy - 40); }
+  if (G.cage) { const c = G.cage, cx = c.x + ox + (c.shk > 0 ? rand(-2.5, 2.5) : 0), cy = c.y + oy + (c.shk > 0 ? rand(-1.5, 1.5) : 0); const sim = SPRT_IMG[c.beast]; if (sim && sim.complete && sim.naturalWidth) drawSprImg(sim, cx, cy + 4, 50, false, {}); ctx.strokeStyle = '#c9a86a'; ctx.lineWidth = 2; ctx.strokeRect(cx - 27, cy - 30, 54, 62); ctx.beginPath(); for (let i = -1; i <= 1; i++) { ctx.moveTo(cx + i * 13.5, cy - 30); ctx.lineTo(cx + i * 13.5, cy + 32); } ctx.stroke(); ctx.fillStyle = '#ffd94d'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('解救' + BEASTS[c.beast].name + ' ' + Math.ceil(c.t) + 's', cx, cy - 40); }
   for (const g of G.gems) dGem(g.x + ox, g.y + oy, g.key ? 10 : 7, g.key);
   for (const d of G.decoys) { const dIm = SPRT_IMG.fox; ctx.globalAlpha = 0.45; if (dIm && dIm.complete && dIm.naturalWidth > 0) drawSprImg(dIm, d.x + ox, d.y + oy, 44, G.px < d.x, {}); ctx.globalAlpha = 1; }
   if (G.actives.yuelun) { const lv = G.actives.yuelun, n = 1 + Math.floor(lv / 2), R = (62 + lv * 6) * aArea(); ctx.font = '20px serif'; for (let i = 0; i < n; i++) { const a = (G.orbitA || 0) + i * Math.PI * 2 / n; dMoon(G.px + Math.cos(a) * R + ox, G.py + Math.sin(a) * R + oy, 10, a); } }
