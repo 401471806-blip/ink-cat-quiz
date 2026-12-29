@@ -112,7 +112,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 <div class="overlay" id="startOv">
   <h1>大荒有兽</h1>
   <div class="sub">山海经异兽 · 渡劫幸存者</div>
-  <div class="sub">V3.49 · 横屏布局版 · 15分钟三段劫</div>
+  <div class="sub">V3.50 · 乘区成长与进化质变版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div style="margin:6px 0 2px"><button class="bigbtn" id="btnAdStone" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdGuide" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdTrial" style="font-size:13px;padding:7px 13px"></button></div>
   <div class="sub" style="margin-bottom:2px">选你的异兽</div>
@@ -448,7 +448,7 @@ const PASS = {
   p_int: { emo:'🔮', name:'灵慧', desc:'灵慧+2：异常与大招', attr:'int' },
   p_per: { emo:'👁️', name:'神识', desc:'神识+2：拾取索敌', attr:'per' },
   p_cha: { emo:'✨', name:'神采', desc:'神采+2：魅惑与灵石', attr:'cha' },
-  p_area: { emo:'⭕', name:'术域', desc:'攻击范围+10%' },
+  p_area: { emo:'⭕', name:'术域', desc:'攻击范围每级×1.13' },
   p_cd: { emo:'⏳', name:'疾咒', desc:'冷却-6%' },
   p_dur: { emo:'🕯️', name:'绵长', desc:'持续效果+12%' },
   p_spd2: { emo:'🏹', name:'疾羽', desc:'弹速+12%' },
@@ -459,7 +459,7 @@ const RELIC_PASS = {
   p_multi: { emo:'🎆', name:'连珠·遗物', desc:'投射物+1', max:3 },
   p_revive: { emo:'🕊️', name:'不死·遗物', desc:'复活次数+1', max:1 },
   p_crit: { emo:'🎯', name:'锐目·遗物', desc:'暴击率+6%', max:5 },
-  p_critd: { emo:'💔', name:'裂胆·遗物', desc:'暴击伤害+25%', max:5 }
+  p_critd: { emo:'💔', name:'裂胆·遗物', desc:'暴击伤害每级×1.18', max:5 }
 };
 const RELICS = [
   { id:'p_multi', name:'连珠残卷', src:'瘴气深处' },
@@ -582,10 +582,10 @@ function newGame() {
   };
 }
 // 衍生属性
-function aDmgMul() { return (1 + (G.attr.str - 10) * 0.06) * BEASTS[G.beast].stages[G.stage].dmg; }
-function aRateMul() { return 1 + (G.attr.agi - 10) * 0.04; }
+function aDmgMul() { return Math.pow(1.075, G.attr.str - 10) * BEASTS[G.beast].stages[G.stage].dmg; }
+function aRateMul() { return Math.pow(1.045, G.attr.agi - 10); }
 function aCritC() { return 0.05 + Math.max(0, G.attr.agi - 10) * 0.016 + (G.passes.p_crit || 0) * 0.06 + ((G.passes.t_liesha || 0) * 0.05); }
-function aCritD() { return 1.5 + (G.passes.p_critd || 0) * 0.25; }
+function aCritD() { return 1.5 * Math.pow(1.18, G.passes.p_critd || 0); }
 function aStatusBase() {
   const b = BEASTS[G.beast];
   let base = G.beast === 'zheng' ? 0.25 : (G.beast === 'fox' ? 0.15 : (G.beast === 'baize' ? 0.21 : (G.beast === 'qilin' ? 0.17 : (G.beast === 'xuangui' ? 0.25 : 0.20))));
@@ -603,7 +603,7 @@ function aStatusBase() {
   if (G.fused && G.beast === 'fox') base *= 2;
   return base;
 }
-function aArea() { return 1 + (G.passes.p_area || 0) * 0.10; }
+function aArea() { return Math.pow(1.13, G.passes.p_area || 0); }
 function aCdMul() { return Math.pow(0.94, G.passes.p_cd || 0); }
 function aDurMul() { return 1 + (G.passes.p_dur || 0) * 0.12; }
 function aProjSpd() { return 1 + (G.passes.p_spd2 || 0) * 0.12; }
@@ -617,7 +617,7 @@ function activeSlots() { return Object.keys(G.actives).length; }
 function passiveSlots() { return Object.keys(G.passes).length; }
 // ===== 敌人与伤害 =====
 function spawnEnemy(kind, x, y) {
-  const t = G.t / 60, base = 1 + t * 0.42;
+  const t = G.t / 60, base = (1 + t * 0.08) * Math.pow(1.15, t);
   let e;
   if (kind === 'hunter') e = { kind, emo:'🥷', dex:'hunter', hp:16*base, spd:rand(52,66), dmg:8, r:15, xp:1, armor:2, ten:5 };
   else if (kind === 'sword') e = { kind, emo:'🧙', dex:'sword', hp:24*base, spd:rand(44,54), dmg:11, r:16, xp:2, armor:5, ten:10 };
@@ -626,6 +626,7 @@ function spawnEnemy(kind, x, y) {
   else if (kind === 'rhino') e = { kind, emo:'', dex:'rhino', hp:120*base, spd:34, dmg:16, r:24, xp:4, armor:26, ten:22 };
   else if (kind === 'crow') e = { kind, emo:'', dex:'crow', hp:9*base, spd:rand(82,96), dmg:6, r:12, xp:1, armor:0, ten:4, boom:true };
   else e = { kind:'tianbing', emo:'💂', dex:'tianbing', hp:85*base, spd:40, dmg:14, r:20, xp:6, elite:true, armor:18, ten:30, shootT:rand(1,2) };
+  if (e.elite) { const lm = 1 + (G.level - 1) * 0.15; e.hp = Math.round(e.hp * lm); }
   e.x = x; e.y = y; e.maxhp = e.hp; e.hitT = 0; e.kx = 0; e.ky = 0; e.spd = Math.round(e.spd * 0.88); e.spawnT = 0.25; e.charmT = 0; e.burnT = 0; e.burnDps = 0; e.bleeds = []; e.frostT = 0;
   G.enemies.push(e); dexAdd(e.dex);
 }
@@ -798,11 +799,11 @@ function sigTick(dt) {
     const tgt = nearestEnemy(G.px, G.py, 430);
     if (!tgt) { G.sigCd = 0.5; return; }
     G.sigCd = 8 * aCdMul();
-    const baseA = Math.atan2(tgt.y - G.py, tgt.x - G.px), n = 5 + lv * 2, sp = aProjSpd();
-    for (let i = 0; i < n; i++) { const a = baseA + (i - (n - 1) / 2) * 0.19; G.projs.push({ x: G.px, y: G.py, vx: Math.cos(a)*480*sp, vy: Math.sin(a)*480*sp, dmg: 15*aDmgMul(), r: 11 + G.stage * 4, life: 0.8, pierce: 1, emo:'🪶', status:'burn' }); }
+    const baseA = Math.atan2(tgt.y - G.py, tgt.x - G.px), n = 5 + lv * 2 + (G.stage >= 2 ? 3 : 0), sp = aProjSpd();
+    for (let i = 0; i < n; i++) { const a = baseA + (i - (n - 1) / 2) * 0.19; G.projs.push({ x: G.px, y: G.py, vx: Math.cos(a)*480*sp, vy: Math.sin(a)*480*sp, dmg: 15 * aDmgMul() * (1 + G.stage * 0.25), r: 11 + G.stage * 4, life: 0.8, pierce: 1 + (G.stage >= 2 ? 1 : 0), emo:'🪶', status:'burn' }); }
     floatText(G.px, G.py - 40, '羽扇！', '#ffc46b'); stageFX(G.px, G.py, '#ffc46b', 66, 'fx-fire');
   } else if (G.beast === 'baize') {
-    const pool = G.enemies.filter(e => !e.dead && dist2(e, { x: G.px, y: G.py }) < 520 * 520).sort((a, b) => b.hp - a.hp).slice(0, 2 + lv);
+    const pool = G.enemies.filter(e => !e.dead && dist2(e, { x: G.px, y: G.py }) < 520 * 520).sort((a, b) => b.hp - a.hp).slice(0, 2 + lv + (G.stage >= 2 ? 1 : 0));
     if (!pool.length) { G.sigCd = 0.5; return; }
     G.sigCd = 7 * aCdMul();
     let prev = { x: G.px, y: G.py }; for (const t of pool) { addBolt(prev.x, prev.y, t.x, t.y, '#aee6ff'); if (G.stage >= 1) addBolt(prev.x + 16, prev.y - 12, t.x + 12, t.y, '#7ab8ff'); prev = t; hitEnemy(t, 26 * aDmgMul() * (1 + (G.passes.t_tianfa || 0) * 0.22), { status: 'cond' }); G.parts.push({ x: t.x, y: t.y - 24, vx: 0, vy: 130, t: 0, life: 0.22, color: '#aee6ff', r: 6 }); }
@@ -811,21 +812,24 @@ function sigTick(dt) {
     G.sigCd = 9 * aCdMul();
     G.hp = Math.min(G.maxhp, G.hp + 10 + lv * 4);
     G.hasteT = 3;
-    G.stones += stoneGain(4);
+    G.stones += stoneGain(4 + G.stage * 4);
+    if (G.stage >= 1) { const R = 130 + G.stage * 20; addRing(G.px, G.py, R, '#ffe97a'); for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < R * R) hitEnemy(e, (14 + G.stage * 6) * aDmgMul(), { status: 'luck' }); }
     floatText(G.px, G.py - 40, '瑞气东来！', '#ffe97a'); stageFX(G.px, G.py, '#ffe97a', 78, 'fx-star');
   } else if (G.beast === 'xuangui') {
     const any = nearestEnemy(G.px, G.py, 200);
     if (!any) { G.sigCd = 0.5; return; }
     G.sigCd = 8 * aCdMul();
-    const R = 155 * aArea();
-    for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < R * R) { hitEnemy(e, 30 * aDmgMul() * (1 + (G.passes.t_zhongjia || 0) * 0.25), { knock: 30 }); e.frostT = Math.max(e.frostT, 1.6 * aDurMul()); }
+    const R = (155 + G.stage * 22) * aArea();
+    for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < R * R) { hitEnemy(e, 30 * aDmgMul() * (1 + (G.passes.t_zhongjia || 0) * 0.25), { knock: 30 }); e.frostT = Math.max(e.frostT, (1.6 + G.stage * 0.7) * aDurMul()); }
     G.parts.push({ x: G.px, y: G.py, vx: 0, vy: 0, t: 0, life: 0.28, color: '#9db3a8', r: R * 0.55 }); stageFX(G.px, G.py, '#9db3a8', R * 0.7, 'fx-ice');
     floatText(G.px, G.py - 40, '龟甲震！', '#cfe8d8');
   } else if (G.beast === 'kunpeng') {
     const any = nearestEnemy(G.px, G.py, 300);
     if (!any) { G.sigCd = 0.5; return; }
     G.sigCd = 8 * aCdMul();
-    for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < 270 * 270) { hitEnemy(e, (16 + lv * 4) * aDmgMul(), { status: 'wind' }); const pa = Math.atan2(G.py - e.y, G.px - e.x); e.x += Math.cos(pa) * 70; e.y += Math.sin(pa) * 70; }
+    const KR = 270 + G.stage * 35;
+    for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < KR * KR) { hitEnemy(e, (16 + lv * 4 + G.stage * 5) * aDmgMul(), { status: 'wind' }); const pa = Math.atan2(G.py - e.y, G.px - e.x); e.x += Math.cos(pa) * (70 + G.stage * 25); e.y += Math.sin(pa) * (70 + G.stage * 25); }
+    if (G.stage >= 2) G.waves.push({ r: 30, maxR: 300, spd: 520, hit: new Set(), dmg: 12 * aDmgMul(), kind: 'wind' });
     G.parts.push({ x: G.px, y: G.py, vx: 0, vy: 0, t: 0, life: 0.3, color: '#7ae2ff', r: 120 }); stageFX(G.px, G.py, '#7ae2ff', 130, 'fx-wind');
     floatText(G.px, G.py - 40, '扶摇！', '#7ae2ff');
   } else if (G.beast === 'taotie') {
@@ -834,7 +838,8 @@ function sigTick(dt) {
     G.sigCd = 8 * aCdMul();
     for (const e of G.enemies) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < 300 * 300) { const pa = Math.atan2(G.py - e.y, G.px - e.x); e.x += Math.cos(pa) * 80; e.y += Math.sin(pa) * 80; }
     t.devT = Math.max(t.devT || 0, 5);
-    hitEnemy(t, 45 * aDmgMul() * (1 + (G.passes.t_xuekou || 0) * 0.25), { knock: 6 });
+    if (G.stage >= 1) { let t2 = null; for (const e of G.enemies) { if (e === t || e.dead) continue; if (dist2(e, { x: G.px, y: G.py }) < 260 * 260 && (!t2 || e.hp > t2.hp)) t2 = e; } if (t2) { t2.devT = Math.max(t2.devT || 0, 5); hitEnemy(t2, 30 * aDmgMul(), { knock: 6 }); } }
+    if (G.stage >= 2 && !t.elite && !t.boss && t.hp < t.maxhp * 0.14) { hitEnemy(t, t.hp + 1, { knock: 0 }); G.hp = Math.min(G.maxhp, G.hp + 8); floatText(t.x, t.y - 44, '吞噬处决！', '#ff9d7a'); } else { hitEnemy(t, 45 * aDmgMul() * (1 + (G.passes.t_xuekou || 0) * 0.25), { knock: 6 }); }
     floatText(t.x, t.y - 30, '吞天！', '#d9b06a'); stageFX(t.x, t.y, '#d9b06a', 72, 'fx-rift');
   }
   // 狐的影爆在分身消散时触发（update 内）
@@ -856,13 +861,13 @@ function activesTick(dt) {
     G.orbitA = (G.orbitA || 0) + dt * 3.2;
     for (let i = 0; i < n; i++) {
       const a = G.orbitA + i * Math.PI * 2 / n, ox = G.px + Math.cos(a) * R, oy = G.py + Math.sin(a) * R;
-      for (const e of G.enemies) if (!e.dead && dist2({x:ox,y:oy}, e) < (16 + e.r) * (16 + e.r) && (e.orbT || 0) <= 0) { e.orbT = 0.35; hitEnemy(e, 11 * lv * aDmgMul() * 0.4, {}); }
+      for (const e of G.enemies) if (!e.dead && dist2({x:ox,y:oy}, e) < (16 + e.r) * (16 + e.r) && (e.orbT || 0) <= 0) { e.orbT = 0.35; hitEnemy(e, 11 * lv * aDmgMul() * Math.pow(1.24, lv - 1) * 0.4, {}); }
     }
   }
   for (const e of G.enemies) if ((e.orbT || 0) > 0) e.orbT -= dt;
 }
 function fireActive(id, lv) {
-  const P = { x: G.px, y: G.py }, dm = aDmgMul();
+  const P = { x: G.px, y: G.py }, dm = aDmgMul() * Math.pow(1.24, lv - 1);
   if (id === 'yujian' || id === 'jianqi' || id === 'huixuan') burstParts(P.x, P.y - 12, '#ffe9b0', 3);
   if (id === 'yujian') { const t = nearestEnemy(P.x, P.y, 460); if (!t) return; for (let i = 0; i < lv; i++) { const a = rand(0, Math.PI * 2); G.projs.push({ x: P.x, y: P.y, vx: Math.cos(a)*340*aProjSpd(), vy: Math.sin(a)*340*aProjSpd(), dmg: 14*dm, r: 10, life: 1.6, pierce: 0, emo:'🗡️', homing: true }); } }
   else if (id === 'dilie') { const R = (95 + lv * 12) * aArea(); for (const e of [...G.enemies]) if (dist2(P, e) < R * R) hitEnemy(e, 20 * lv * dm * 0.5, { knock: 26 }); addCrack(P.x, P.y, R); burstParts(P.x, P.y - 4, '#c9a06a', 10); addRing(P.x, P.y, R, '#d9a05a'); }
@@ -896,14 +901,24 @@ function fireUlt() { G.flash = 0.3; G.flashRgb = { zheng: '255,138,90', fox: '25
   G.ult = 0;
   const mul = (1 + G.stage * 0.5) * (1 + (G.attr.int - 10) * 0.04) * (store.unlocks.includes('fantian') ? 1.6 : 1);
   G.shake = 14; ultSpectacle();
-  if (G.beast === 'zheng') { banner(BEASTS.zheng.ultName + '！'); G.waves.push({ r: 50, maxR: 780, spd: 950, hit: new Set(), dmg: 135 * mul, kind: 'bleed' }); if (G.stage >= 1) G.waves.push({ r: -300, maxR: 840, spd: 950, hit: new Set(), dmg: 80 * mul, kind: 'bleed' }); if (G.stage >= 2) G.waves.push({ r: -620, maxR: 920, spd: 950, hit: new Set(), dmg: 60 * mul, kind: 'bleed' }); G.shake = 16; }
-  else if (G.beast === 'fox') { banner(BEASTS.fox.ultName + '！'); for (let i = 0; i < 3 + (G.stage >= 2 ? 1 : 0); i++) { const da = i / 3 * Math.PI * 2 + 0.5; G.decoys.push({ x: G.px + Math.cos(da) * 90, y: G.py + Math.sin(da) * 90, t: 6 }); } for (let i = 0; i < 30 + G.stage * 14; i++) G.parts.push({ x: G.px + rand(-130, 130), y: G.py + rand(-130, 130), vx: rand(-40, 40), vy: rand(-70, -10), t: 0, life: rand(0.7, 1.2), color: i % 2 ? '#f2a0c8' : '#ffd7ec', r: rand(2.5, 4.5) }); for (const e of G.enemies) { if (!e.boss) e.charmT = Math.max(e.charmT, G.stage === 2 ? 14 : 8); else hitEnemy(e, 60 * mul, { crit: false }); } }
-  else if (G.beast === 'baize') { banner(BEASTS.baize.ultName + '！'); const pool = G.enemies.filter(e => !e.dead).sort((a, b) => b.hp - a.hp); for (const e of pool) e.condT = Math.max(e.condT || 0, 4); for (let i = 0; i < 12 + G.stage * 4 && pool.length; i++) { const t = pool[i % pool.length]; addBolt(t.x, t.y - 250, t.x, t.y, '#aee6ff'); hitEnemy(t, 55 * mul * (1 + (G.passes.t_tianfa || 0) * 0.22), { crit: false }); G.parts.push({ x: t.x, y: t.y - 24, vx: 0, vy: 140, t: 0, life: 0.22, color: '#aee6ff', r: 7 }); } }
-  else if (G.beast === 'qilin') { banner(BEASTS.qilin.ultName + '！'); for (let i = 0; i < 38 + G.stage * 16; i++) G.parts.push({ x: G.px + rand(-260, 260), y: G.py + rand(-300, -60), vx: rand(-12, 12), vy: rand(120, 210), t: 0, life: rand(0.8, 1.3), color: i % 3 ? '#ffd94d' : '#fff3a0', r: rand(2, 4) }); addRing(G.px, G.py, 210, '#ffd94d'); if (G.stage >= 1) addRing(G.px, G.py, 300, '#ffe97a'); G.hp = Math.min(G.maxhp, G.hp + G.maxhp * 0.4); G.stones += stoneGain(60); for (const e of G.enemies) { e.luckT = Math.max(e.luckT || 0, 6); hitEnemy(e, 45 * mul, { crit: false }); } }
-  else if (G.beast === 'kunpeng') { banner(BEASTS.kunpeng.ultName + '！'); G.wings = 0.5 + G.stage * 0.18; G.shake = 12; for (const e of [...G.enemies]) { if (e.dead) continue; const pa = Math.atan2(G.py - e.y, G.px - e.x); e.x += Math.cos(pa) * (120 + G.stage * 40); e.y += Math.sin(pa) * (120 + G.stage * 40); hitEnemy(e, 50 * mul, { crit: false }); e.windT = Math.max(e.windT || 0, 4); } }
-  else if (G.beast === 'taotie') { banner(BEASTS.taotie.ultName + '！'); G.vortex = 1.3 + G.stage * 0.35; G.vortexMul = mul; for (const e of [...G.enemies]) { if (!e.dead && (e.elite || e.boss)) hitEnemy(e, 40 * mul, { crit: false }); } }
-  else if (G.beast === 'xuangui') { banner(BEASTS.xuangui.ultName + '！'); G.invulnT = 3 + G.stage * 0.8; for (const e of G.enemies) if (!e.dead) e.frostT = Math.max(e.frostT || 0, 3 + G.stage); for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < 235 * 235) hitEnemy(e, 42 * mul, { knock: 38, crit: false }); G.shake = 18; }
-  else { banner(BEASTS.bifang.ultName + '！'); G.meteorRain = { left: 22 + G.stage * 8, t: 0, mul }; for (const e of G.enemies) { e.burnT = 6; e.burnDps = 45 * mul; if (G.stage === 2) hitEnemy(e, 70 * mul, { crit: false }); } }
+  if (G.beast === 'zheng') { banner(BEASTS.zheng.ultName + '！'); G.waves.push({ r: 50, maxR: 780, spd: 950, hit: new Set(), dmg: 135 * mul, kind: 'bleed' }); if (G.stage >= 1) G.waves.push({ r: -300, maxR: 840, spd: 950, hit: new Set(), dmg: 80 * mul, kind: 'bleed' }); if (G.stage >= 2) G.waves.push({ r: -620, maxR: 920, spd: 950, hit: new Set(), dmg: 60 * mul, kind: 'bleed' }); G.shake = 16;
+    if (G.stage >= 1) { addCrack(G.px, G.py, 175); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.4; G.decals.push({ x: G.px + Math.cos(a) * 185, y: G.py + Math.sin(a) * 185, fx: 'fx-rift', r: 66, ang: a, t: 0, life: 1.5 }); } }
+    if (G.stage >= 2) { const pool = G.enemies.filter(e => !e.dead).sort((a, b) => b.hp - a.hp).slice(0, 3); for (const t of pool) { G.slashes.push({ x: t.x, y: t.y - 4, ang: rand(0, 6.28), t: 0.16, col: '#ff8a5a' }); G.pillars.push({ x: t.x, y: t.y, t: 0.25, life: 0.25, col: '#ff8a5a', w: 26 }); hitEnemy(t, 95 * mul, { status: 'bleed', crit: false }); } G.flash = 0.5; } }
+  else if (G.beast === 'fox') { banner(BEASTS.fox.ultName + '！'); for (let i = 0; i < 3 + G.stage; i++) { const da = i / Math.max(3, 3 + G.stage) * Math.PI * 2 + 0.5; G.decoys.push({ x: G.px + Math.cos(da) * 90, y: G.py + Math.sin(da) * 90, t: 0, life: 5 }); } for (let i = 0; i < 30 + G.stage * 14; i++) G.parts.push({ x: G.px + rand(-130, 130), y: G.py + rand(-130, 130), vx: rand(-40, 40), vy: rand(-70, -10), t: 0, life: rand(0.7, 1.2), color: i % 2 ? '#f2a0c8' : '#ffd7ec', r: rand(2.5, 4.5) }); for (const e of G.enemies) { if (!e.boss) e.charmT = Math.max(e.charmT, G.stage === 2 ? 14 : 8); else hitEnemy(e, (60 + G.stage * 25) * mul, { crit: false }); } }
+  else if (G.beast === 'baize') { banner(BEASTS.baize.ultName + '！'); const pool = G.enemies.filter(e => !e.dead).sort((a, b) => b.hp - a.hp); for (const e of pool) e.condT = Math.max(e.condT || 0, 4 + G.stage * 1.5); for (let i = 0; i < 12 + G.stage * 4 && pool.length; i++) { const t = pool[i % pool.length]; addBolt(t.x, t.y - 250, t.x, t.y, '#aee6ff'); hitEnemy(t, 55 * mul * (1 + (G.passes.t_tianfa || 0) * 0.22), { crit: false }); G.parts.push({ x: t.x, y: t.y - 24, vx: 0, vy: 140, t: 0, life: 0.22, color: '#aee6ff', r: 7 }); }
+    if (G.stage >= 1) { for (const e of pool.slice(0, 6)) { let nx = null, bd = 210 * 210; for (const o of G.enemies) { if (o === e || o.dead) continue; const dd = dist2(e, o); if (dd < bd) { bd = dd; nx = o; } } if (nx) { addBolt(e.x, e.y, nx.x, nx.y, '#7ab8ff'); hitEnemy(nx, 24 * mul, { crit: false }); } } } }
+  else if (G.beast === 'qilin') { banner(BEASTS.qilin.ultName + '！'); for (let i = 0; i < 38 + G.stage * 16; i++) G.parts.push({ x: G.px + rand(-260, 260), y: G.py + rand(-300, -60), vx: rand(-12, 12), vy: rand(120, 210), t: 0, life: rand(0.8, 1.3), color: i % 3 ? '#ffd94d' : '#fff3a0', r: rand(2, 4) }); addRing(G.px, G.py, 210, '#ffd94d'); if (G.stage >= 1) addRing(G.px, G.py, 300, '#ffe97a'); G.hp = Math.min(G.maxhp, G.hp + G.maxhp * (0.4 + G.stage * 0.1)); G.stones += stoneGain(60); if (G.stage >= 1) { const pool = G.enemies.filter(e => !e.dead).sort((a, b) => b.hp - a.hp).slice(0, 3); for (const t of pool) { G.pillars.push({ x: t.x, y: t.y, t: 0.3, life: 0.3, col: '#ffe97a', w: 30 }); hitEnemy(t, 65 * mul, { crit: false }); } }
+    for (const e of G.enemies) { e.luckT = Math.max(e.luckT || 0, 6); hitEnemy(e, (45 + G.stage * 12) * mul, { crit: false }); } }
+  else if (G.beast === 'kunpeng') { banner(BEASTS.kunpeng.ultName + '！'); G.wings = 0.5 + G.stage * 0.18; G.shake = 12;
+    if (G.stage >= 1) G.waves.push({ r: -220, maxR: 720, spd: 760, hit: new Set(), dmg: 35 * mul, kind: 'wind' }); for (const e of [...G.enemies]) { if (e.dead) continue; const pa = Math.atan2(G.py - e.y, G.px - e.x); e.x += Math.cos(pa) * (120 + G.stage * 40); e.y += Math.sin(pa) * (120 + G.stage * 40); hitEnemy(e, (50 + G.stage * 14) * mul, { crit: false }); e.windT = Math.max(e.windT || 0, 4); } }
+  else if (G.beast === 'taotie') { banner(BEASTS.taotie.ultName + '！'); G.vortex = 1.3 + G.stage * 0.35; G.vortexMul = mul; for (const e of [...G.enemies]) { if (!e.dead && (e.elite || e.boss)) hitEnemy(e, (40 + G.stage * 22) * mul, { crit: false }); }
+    if (G.stage >= 1) { const R = G.stage >= 2 ? 560 : 400, th = G.stage >= 2 ? 0.18 : 0.12; let ate = 0; for (const e of [...G.enemies]) { if (!e.dead && !e.elite && !e.boss && dist2(e, { x: G.px, y: G.py }) < R * R && e.hp < e.maxhp * th) { hitEnemy(e, e.hp + 1, { crit: false }); ate++; } } if (ate) { G.hp = Math.min(G.maxhp, G.hp + ate * (G.stage >= 2 ? 10 : 6)); floatText(G.px, G.py - 46, '吞噬 ' + ate + ' 只！', '#ff9d7a'); } } }
+  else if (G.beast === 'xuangui') { banner(BEASTS.xuangui.ultName + '！'); G.invulnT = 3 + G.stage * 0.8;
+    if (G.stage >= 1) G.waves.push({ r: 30, maxR: 430, spd: 620, hit: new Set(), dmg: 30 * mul, kind: 'slow' });
+    if (G.stage >= 2) { G.waves.push({ r: -300, maxR: 540, spd: 620, hit: new Set(), dmg: 38 * mul, kind: 'slow' }); addCrack(G.px, G.py, 215); } for (const e of G.enemies) if (!e.dead) e.frostT = Math.max(e.frostT || 0, 3 + G.stage); for (const e of [...G.enemies]) if (!e.dead && dist2(e, { x: G.px, y: G.py }) < 235 * 235) hitEnemy(e, 42 * mul, { knock: 38, crit: false }); G.shake = 18; }
+  else { banner(BEASTS.bifang.ultName + '！'); G.meteorRain = { left: 22 + G.stage * 8, t: 0, mul }; for (const e of G.enemies) { e.burnT = 4 + G.stage; e.burnDps = 45 * mul; if (G.stage === 2) hitEnemy(e, 70 * mul, { crit: false }); }
+    if (G.stage >= 1) { const es = G.enemies.filter(e => !e.dead); for (let i = 0; i < 4 && es.length; i++) { const t = es[Math.floor(Math.random() * es.length)]; G.zones.push({ x: t.x, y: t.y, r: 66 * aArea(), t: 0, life: 2.4 * aDurMul(), dps: 26 * mul, kind: 'fire' }); } }
+    if (G.stage >= 2) G.waves.push({ r: 40, maxR: 920, spd: 820, hit: new Set(), dmg: 55 * mul, kind: 'burn' }); }
   for (let i = 0; i < 40; i++) G.parts.push({ x: G.px, y: G.py, vx: rand(-260,260), vy: rand(-260,260), t: 0, life: 0.6, color: '#ffd94d', r: rand(2,5) });
 }
 
@@ -946,7 +961,7 @@ function spawnBoss(which) {
     name: bd.name, hp: which === 1 ? 2400 : 5200, spd: which === 1 ? 36 : 28, dmg: 20, r: 42, xp: 40, elite: true,
     armor: 25, ten: 45, x: clamp(G.px + 330, 60, WORLD-60), y: clamp(G.py - 260, 60, WORLD-60),
     hitT: 0, charmT: 0, burnT: 0, burnDps: 0, bleeds: [], frostT: 0, shootT: 1.5, specT: 3 };
-  e.maxhp = e.hp;
+  e.hp = Math.round(e.hp * (1 + (G.level - 1) * 0.10)); e.maxhp = e.hp;
   G.enemies.push(e); G.boss = e; dexAdd(e.dex);
   G.bossRetreatAt = G.t + 60;
   G.hurtFx = 0.7; G.shake = 9; addRing(e.x, e.y, 160, '#ff5a4d'); banner((which === 1 ? '小劫' : '大劫') + ' · ' + bd.name + ' 现身！', 2400);
@@ -1117,7 +1132,7 @@ function affectsHTML(p) { if (!p.id || p.id.indexOf('pas_') !== 0) return ''; co
   if (A.cat) { const ids = Object.keys(ACT_TAGS).filter(id => ACT_TAGS[id][0] === A.cat).concat(A.extra || []); return '<div class="af">影响：<b>全部' + A.cat + '类</b>' + (A.extra && A.extra.length ? ' · ' + A.extra.map(nm).join('、') : '') + '<br>已学受益：' + (ids.filter(id => G.actives[id]).map(nm).join('、') || '无') + extra + '</div>'; }
   return '<div class="af">影响：' + A.map(id => G.actives[id] ? '<b>' + nm(id) + '</b>' : '<span class="no">' + nm(id) + '（未学）</span>').join(' · ') + extra + '</div>'; }
 function dmgText(id, lv) {
-  const dm = aDmgMul(), R = Math.round;
+  const dm = aDmgMul() * Math.pow(1.24, lv - 1), R = Math.round;
   switch (id) {
     case 'yujian': return '伤害 ' + R(14 * dm) + '/剑 · ' + lv + '剑齐发';
     case 'jianqi': return '伤害 ' + R(17 * lv * dm * 0.55);
@@ -1254,9 +1269,9 @@ function update(dt) {
   basicAttack(dt); sigTick(dt); activesTick(dt); if (G.atkT > (G.atkRate || 0)) G.atkRate = G.atkT; if (G.sigCd > (G.sigRate || 0)) G.sigRate = G.sigCd; if (G.lunge) { G.lunge.t -= dt; if (G.lunge.t <= 0) G.lunge = null; }
   if (G.beast === 'fox') {
     G.decoyT -= dt;
-    if (G.decoyT <= 0) { G.decoyT = 12; const n = G.stage >= 1 ? 2 : 1; for (let i = 0; i < n; i++) G.decoys.push({ x: G.px + rand(-70,70), y: G.py + rand(-70,70), t: 0, life: 5 }); }
+    if (G.decoyT <= 0) { G.decoyT = 12; const n = 1 + G.stage; for (let i = 0; i < n; i++) G.decoys.push({ x: G.px + rand(-70,70), y: G.py + rand(-70,70), t: 0, life: 5 }); }
   }
-  for (const d of G.decoys) { d.t += dt; if (d.t >= d.life && !d.boomed) { d.boomed = true; const R = (80 + G.sigLv * 15 + G.stage * 18) * aArea(); stageFX(d.x, d.y, '#f2a0ff', R, 'fx-foxfire'); for (const e of [...G.enemies]) if (dist2(d, e) < R * R) hitEnemy(e, 22 * G.sigLv * aDmgMul() * 0.5, { status: 'charm' }); for (let i = 0; i < 3; i++) { const a = rand(0, Math.PI * 2); G.projs.push({ x: d.x, y: d.y, vx: Math.cos(a)*320, vy: Math.sin(a)*320, dmg: 12*aDmgMul(), r: 10, life: 1.4, pierce: 0, emo:'🔥', homing: true, status:'charm' }); } G.parts.push({ x: d.x, y: d.y, vx: 0, vy: 0, t: 0, life: 0.25, color: '#e8a0ff', r: R * 0.5 }); } }
+  for (const d of G.decoys) { d.t += dt; if (d.t >= d.life && !d.boomed) { d.boomed = true; const R = (80 + G.sigLv * 15 + G.stage * 18) * aArea(); stageFX(d.x, d.y, '#f2a0ff', R, 'fx-foxfire'); for (const e of [...G.enemies]) if (dist2(d, e) < R * R) hitEnemy(e, 22 * G.sigLv * aDmgMul() * 0.5, { status: 'charm' }); for (let i = 0; i < 3 + G.stage; i++) { const a = rand(0, Math.PI * 2); G.projs.push({ x: d.x, y: d.y, vx: Math.cos(a)*320, vy: Math.sin(a)*320, dmg: 12*aDmgMul(), r: 10, life: 1.4, pierce: 0, emo:'🔥', homing: true, status:'charm' }); } G.parts.push({ x: d.x, y: d.y, vx: 0, vy: 0, t: 0, life: 0.25, color: '#e8a0ff', r: R * 0.5 }); } }
   G.decoys = G.decoys.filter(d => !d.boomed);
   for (const tr of G.trails) { tr.t += dt; for (const e of G.enemies) if (!e.dead && dist2(tr, e) < tr.r * tr.r) hitEnemy(e, 24 * dt * aDmgMul(), { crit: false, status: 'burn' }); }
   G.trails = G.trails.filter(tr => tr.t < tr.life);
