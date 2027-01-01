@@ -118,7 +118,7 @@ h1 { font-size:29px; color:#ffd94d; letter-spacing:3px; margin-bottom:4px; text-
 <div class="overlay" id="startOv">
   <h1>大荒有兽</h1>
   <div class="sub">山海经异兽 · 渡劫幸存者</div>
-  <div class="sub">V3.56 · 河图融合录版 · 15分钟三段劫</div>
+  <div class="sub">V3.57 · 激励视频接入版 · 15分钟三段劫</div>
   <div class="wallet"><span style="color:#59e3e0">◆</span> 灵石 <span id="walletTxt">0</span></div>
   <div style="margin:6px 0 2px"><button class="bigbtn" id="btnAdStone" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdGuide" style="font-size:13px;padding:7px 13px"></button> <button class="bigbtn" id="btnAdTrial" style="font-size:13px;padding:7px 13px"></button></div>
    <div style="margin:2px 0"><button class="bigbtn" id="btnHetuStart" style="font-size:13px;padding:7px 13px;display:none">河图 · 融合录</button></div>
@@ -1820,7 +1820,28 @@ const AD_TIERS = [200, 150, 100];
 let adFlags = { guide: false, trial: false };
 function adDayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function adCountToday() { return safeLS.get('shj_ad_day') === adDayKey() ? parseInt(safeLS.get('shj_ad_n') || '0') : 0; }
-function simulateAd(cb) { const o = $('adOv'); o.classList.remove('hidden'); setTimeout(() => { o.classList.add('hidden'); if (cb) cb(); }, 900); }
+let _rwAd = null, _rwOri = '', _rwPending = null;
+function _rwFail() { _rwPending = null; const o = $('adOv'); o.querySelector('h1').textContent = '广告加载失败'; o.querySelector('.sub').textContent = '请稍后再试，不影响继续游戏'; o.classList.remove('hidden'); setTimeout(() => o.classList.add('hidden'), 1400); }
+function simulateAd(cb) {
+  const tapSdk = window.tap || window.Tap || null;
+  if (tapSdk && typeof tapSdk.createRewardedVideoAd === 'function') {
+    if (_rwPending) return;
+    try {
+      const ori = window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
+      if (!_rwAd || _rwOri !== ori) {
+        if (_rwAd && _rwAd.destroy) { try { _rwAd.destroy(); } catch (e) {} }
+        _rwAd = tapSdk.createRewardedVideoAd({ orientation: ori });
+        _rwOri = ori;
+        _rwAd.onClose((res) => { const p = _rwPending; _rwPending = null; if (p && res && res.isEnded) p(); });
+        _rwAd.onError(() => { if (_rwPending) _rwFail(); });
+      }
+      _rwPending = cb || null;
+      Promise.resolve(_rwAd.show()).catch(() => { Promise.resolve(_rwAd.load()).then(() => _rwAd.show()).catch(() => { if (_rwPending) _rwFail(); }); });
+    } catch (e) { _rwFail(); }
+    return;
+  }
+  const o = $('adOv'); o.querySelector('h1').textContent = '广告播放中…'; o.querySelector('.sub').textContent = '试玩占位 · 浏览器预览无真实广告'; o.classList.remove('hidden'); setTimeout(() => { o.classList.add('hidden'); if (cb) cb(); }, 900);
+}
 // ===== 主菜单 =====
 function renderStart() {
   { const b1 = $('btnBomb'), b2 = $('btnVac'); if (b1) b1.style.display = 'none'; if (b2) b2.style.display = 'none'; } { const bh = $('btnHetu'); if (bh) bh.style.display = 'none'; const bs = $('btnHetuStart'); if (bs) bs.style.display = store.fabao.includes('hetu') ? '' : 'none'; }
