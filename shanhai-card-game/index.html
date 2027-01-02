@@ -1271,28 +1271,28 @@ function layoutStrip(img) {
    采样点按前锋分两界：前方恒等映射钉死；后方绕包口唇边朝
    玩家侧翻出、沿包身正面垂落（用户定调的去向）。整条纹理在
    同一块 canvas 上一次画完——没有段、没有缝、没有整片平移。 */
+function rollRadius() { return 11 + Math.min(19, frontX * 0.062); }
 function ribbonPointAt(restX) {
   const u = tearDir > 0 ? restX : packW - restX;
   const gx = restX / packW * 100;
   const baseY = tearYAt(gx) / 100 * packH;
-  const h = baseY;
   const a = frontX - u;
   if (a <= 0) return { bx: restX, by: baseY, tx: restX, ty: 0, back: false };
-  // 朝前折垂（用户定调的修法）：撕下的膜是一张连续片，绕撕口线朝玩家侧翻折、
-  // 贴着包身正面垂下——纹理保持原方向只上下翻折（折过去的膜就是这样），
-  // 不旋转、不拉伸、不叠瓦。近前锋处还在翻折途中（膜面转到侧棱），
-  // 离前锋越远垂得越实，并带一点下垂与轻摆。旧「舌头垂落」把纹理转了 90°
-  // 又叠瓦排布，真机上是硬边矩形板+重影，废弃。
-  const fold = Math.min(1, a / (rollR * Math.PI * 0.5 + 26));
-  const wy = -h * Math.cos(Math.PI * fold) * (fold >= 1 ? 0.96 : 1);
-  const sag = fold * a * 0.055;
-  const sway = Math.sin(a * 0.05) * 1.7 * fold;
-  const bx = restX + sway;
-  const by = baseY + fold * 2 + sag;
-  return { bx, by, tx: bx, ty: by + wy, back: fold > 0.45 };
+  // 紧卷（用户拍板，折垂废弃）：已撕的膜在撕点卷成紧实小卷，贴着前锋旅行。
+  // 卷径随已撕长度缓慢长大（撕胶带那个卷）；材料按弧长卷进卷内，
+  // 只有最外一圈露在表面——每列按 θ=a/r 映射到卷面，远端材料先画、
+  // 近前锋的外层后画盖住内层。卷始终趴在撕口线上：底边钉在撕点高、
+  // 顶边到包顶，卷体只占封条带自身的高度，不立起、不飘离包口。
+  const fPx = tearDir > 0 ? frontX : packW - frontX;
+  const fY = tearYAt(fPx / packW * 100) / 100 * packH;
+  const r = rollRadius();
+  const th = a / r;
+  const X = fPx - tearDir * r * Math.sin(th);
+  return { bx: X, by: fY, tx: X, ty: 0, back: Math.cos(th) < 0.1 };
 }
 function drawRibbon() {
   if (!tearTexReady) return;
+  const fPxR = tearDir > 0 ? frontX : packW - frontX;
   const ctx = tearCtx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, tearCanvas.width, tearCanvas.height);
@@ -1340,6 +1340,25 @@ function drawRibbon() {
     ctx.setTransform(DPRC * aa, DPRC * bb, DPRC * cc, DPRC * dd, DPRC * L.tx, DPRC * L.ty);
     ctx.drawImage(tex, sx0, 0, sw + 0.6, sh, 0, 0, sw + 0.6, sh);
     ctx.restore();
+    if (c.a > 0) {
+      // 紧卷的柱面明暗：中心受光、两侧卷边压暗——没有这层，卷读起来是平的
+      const rr2 = rollRadius();
+      const dxr = Math.max(-1, Math.min(1, (L.bx - fPxR) / rr2));
+      const shadeA = (1 - Math.sqrt(Math.max(0, 1 - dxr * dxr))) * 0.52;
+      if (shadeA > 0.02) {
+        ctx.beginPath();
+        ctx.moveTo(L.bx * DPRC, L.by * DPRC); ctx.lineTo(L.tx * DPRC, L.ty * DPRC);
+        ctx.lineTo(R.tx * DPRC, R.ty * DPRC); ctx.lineTo(R.bx * DPRC, R.by * DPRC);
+        ctx.closePath(); ctx.fillStyle = `rgba(12,8,6,${shadeA})`; ctx.fill();
+      }
+      const specA = 0.17 * Math.exp(-Math.pow((dxr + 0.38 * tearDir) / 0.26, 2));
+      if (specA > 0.02) {
+        ctx.beginPath();
+        ctx.moveTo(L.bx * DPRC, L.by * DPRC); ctx.lineTo(L.tx * DPRC, L.ty * DPRC);
+        ctx.lineTo(R.tx * DPRC, R.ty * DPRC); ctx.lineTo(R.bx * DPRC, R.by * DPRC);
+        ctx.closePath(); ctx.fillStyle = `rgba(255,240,220,${specA})`; ctx.fill();
+      }
+    }
     if (L.back) {
       // 膜背：印花透过薄膜压暗，像真封膜的背面
       ctx.beginPath();
@@ -1349,6 +1368,23 @@ function drawRibbon() {
       ctx.fillStyle = 'rgba(10,10,16,0.46)';
       ctx.fill();
     }
+  }
+  if (frontX > 6) {
+    // 卷端盖：同心圈横截面——一眼读出「卷」
+    const rr3 = rollRadius();
+    const cy = 3 * DPRC, cxp = fPxR * DPRC;
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(cxp, cy, rr3 * DPRC, rr3 * 0.36 * DPRC, 0, 0, 7); ctx.clip();
+    const cg = ctx.createLinearGradient(cxp - rr3 * DPRC, 0, cxp + rr3 * DPRC, 0);
+    cg.addColorStop(0, 'rgba(30,18,14,0.92)'); cg.addColorStop(0.42, 'rgba(122,84,58,0.92)'); cg.addColorStop(0.62, 'rgba(88,56,40,0.92)'); cg.addColorStop(1, 'rgba(24,14,10,0.92)');
+    ctx.fillStyle = cg; ctx.fillRect(cxp - rr3 * DPRC, 0, rr3 * 2 * DPRC, rr3 * 0.4 * DPRC + 4);
+    ctx.restore();
+    for (const [kr, ka] of [[0.72, 0.5], [0.45, 0.55], [0.2, 0.6]]) {
+      ctx.beginPath(); ctx.ellipse(cxp, cy, rr3 * kr * DPRC, rr3 * 0.36 * kr * DPRC, 0, 0, 7);
+      ctx.strokeStyle = `rgba(16,10,8,${ka})`; ctx.lineWidth = 1.6 * DPRC; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.ellipse(cxp, cy, rr3 * DPRC, rr3 * 0.36 * DPRC, 0, 0, 7);
+    ctx.strokeStyle = 'rgba(255,235,200,0.28)'; ctx.lineWidth = 1.2 * DPRC; ctx.stroke();
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
