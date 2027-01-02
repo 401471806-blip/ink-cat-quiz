@@ -410,8 +410,12 @@ body { margin: 0; background: #05060f; color: #e9e4d2; overflow: hidden; font-fa
 .unit .rg { height:4px; border-radius:2px; background:rgba(5,6,15,.72); border:1px solid rgba(255,255,255,.22); overflow:hidden; margin-top:2px; }
 .unit .rg i { display:block; height:100%; background:linear-gradient(90deg,#8a6fd0,#d9b96a); transition:width .25s; }
 .unit .shieldTag { font-size:10px; color:#a8d8ff; text-shadow:0 1px 3px #000; height:13px; }
-.unit.lungeR { transform:translateX(17px); }
-.unit.lungeL { transform:translateX(-17px); }
+.unit.lungeR { animation:lungeR .48s ease; } .unit.lungeL { animation:lungeL .48s ease; }
+.unit.lungeBigR { animation:lungeBigR .62s ease; } .unit.lungeBigL { animation:lungeBigL .62s ease; }
+@keyframes lungeR { 0% { transform:translateX(0); } 30% { transform:translateX(-7px); } 58% { transform:translateX(30px); } 100% { transform:translateX(0); } }
+@keyframes lungeL { 0% { transform:translateX(0); } 30% { transform:translateX(7px); } 58% { transform:translateX(-30px); } 100% { transform:translateX(0); } }
+@keyframes lungeBigR { 0% { transform:translateX(0) scale(1); } 30% { transform:translateX(-10px) scale(1.03); } 58% { transform:translateX(52px) scale(1.06); } 100% { transform:translateX(0) scale(1); } }
+@keyframes lungeBigL { 0% { transform:translateX(0) scale(1); } 30% { transform:translateX(10px) scale(1.03); } 58% { transform:translateX(-52px) scale(1.06); } 100% { transform:translateX(0) scale(1); } }
 .unit.hurt { filter:brightness(1.7) saturate(.4); }
 .unit.dead { opacity:0; transform:translateY(14px) rotate(5deg); }
 .unit .buffTag { font-size:10px; color:#ffd76a; height:13px; text-shadow:0 1px 3px #000; }
@@ -535,8 +539,8 @@ select.picker { width:100%; }
   opacity:0; transition:opacity .25s, transform .25s; pointer-events:none; z-index:3; }
 .unit.shielded .shieldBubble { opacity:1; transform:translate(-50%,-50%) scale(1); border-color:rgba(140,220,255,.55); }
 .unit.hurt { filter:brightness(2.1) saturate(.3); transition:none; }
-.unit.kbR { animation:kbR .18s ease-out; } .unit.kbL { animation:kbL .18s ease-out; }
-@keyframes kbR { 35% { margin-left:7px; } } @keyframes kbL { 35% { margin-left:-7px; } }
+.unit.kbR { animation:kbR .30s ease-out; } .unit.kbL { animation:kbL .30s ease-out; }
+@keyframes kbR { 35% { margin-left:12px; } } @keyframes kbL { 35% { margin-left:-12px; } }
 .unit.dying { transition:opacity .5s ease, filter .5s ease, scale .5s ease; opacity:0 !important; filter:brightness(1.8) blur(2px); scale:.8; }
 .dmgnum.crit { font-size:26px; color:#ff8a3d; text-shadow:0 0 10px rgba(255,110,40,.85), 0 2px 2px rgba(0,0,0,.6); animation:dmgPop .3s ease-out; }
 .dmgnum.skill { font-size:21px; color:#ffe9a3; text-shadow:0 0 9px rgba(255,200,60,.8), 0 2px 2px rgba(0,0,0,.6); }
@@ -549,6 +553,12 @@ select.picker { width:100%; }
   background:radial-gradient(ellipse at 50% 42%, rgba(255,230,150,.55), rgba(255,180,60,.18) 55%, transparent 75%); }
 #btFlash.go { animation:btFlashA .55s ease-out forwards; }
 @keyframes btFlashA { 0% { opacity:0; } 18% { opacity:1; } 100% { opacity:0; } }
+
+/* 怒气满槽蓄势辉光 + 高阶横幅延长（v1.3.3） */
+.unit.ragefull img { animation:ragePulse .75s ease-in-out infinite alternate; }
+@keyframes ragePulse { from { filter:drop-shadow(0 0 4px rgba(255,200,60,.55)) drop-shadow(0 7px 5px rgba(0,0,0,.5)); } to { filter:drop-shadow(0 0 13px rgba(255,180,40,.95)) drop-shadow(0 7px 5px rgba(0,0,0,.5)); } }
+#skillBanner[data-tier="3"].show { animation-duration:1.32s; }
+#skillBanner[data-tier="4"].show { animation-duration:1.55s; }
 
 </style>
 </head>
@@ -2816,21 +2826,21 @@ function fxPoint(u) {
   const st = G$('#btStage').getBoundingClientRect(); const r = u.el.getBoundingClientRect();
   return { x: r.left - st.left + r.width / 2, y: r.top - st.top + r.height * 0.42 };
 }
-function fxAdd(p) { if (bfx.parts.length < 680) bfx.parts.push(p); }
+function fxAdd(p) { if (bfx.parts.length < 900) bfx.parts.push(p); }
 function fxSparks(x, y, cols, n, power = 1, size = 1) {
   for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = (40 + Math.random() * 130) * power;
     fxAdd({ t: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, g: 260, age: 0, life: 0.34 + Math.random() * 0.3, s: (1 + Math.random() * 1.6) * size, col: cols[i % cols.length] }); }
 }
-function fxRing(x, y, col, big = 1, life = 0.5, maxR = 74) { fxAdd({ t: 'ring', x, y, age: 0, life, s: 10 * big, col, maxR }); }
-function fxRune(x, y, col, big = 1) { fxAdd({ t: 'rune', x, y, age: 0, life: 0.85, s: 34 * big, col, rot: Math.random() * 3 }); }
-function fxGlow(x, y, col, big = 1) { fxAdd({ t: 'glow', x, y, age: 0, life: 0.55, s: 90 * big, col }); }
+function fxRing(x, y, col, big = 1, life = 0.65, maxR = 74) { fxAdd({ t: 'ring', x, y, age: 0, life, s: 10 * big, col, maxR }); }
+function fxRune(x, y, col, big = 1) { fxAdd({ t: 'rune', x, y, age: 0, life: 1.2, s: 34 * big, col, rot: Math.random() * 3 }); }
+function fxGlow(x, y, col, big = 1) { fxAdd({ t: 'glow', x, y, age: 0, life: 0.8, s: 90 * big, col }); }
 function fxMotes(x, y, col, n, up = true) {
   for (let i = 0; i < n; i++) fxAdd({ t: 'mote', x: x + (Math.random() * 44 - 22), y: y + (Math.random() * 20 - 6), vx: Math.random() * 16 - 8, vy: up ? -(26 + Math.random() * 40) : (14 + Math.random() * 22), g: 0, age: 0, life: 0.8 + Math.random() * 0.7, s: 2 + Math.random() * 3.4, col });
 }
-function fxSlash(x, y, col, dir) {
-  for (let i = 0; i < 3; i++) fxAdd({ t: 'slash', x: x + (Math.random() * 16 - 8), y: y + (Math.random() * 16 - 8), age: -i * 0.05, life: 0.24, s: 30 + i * 9, col, dir });
+function fxSlash(x, y, col, dir, big = 1) {
+  for (let i = 0; i < 3; i++) fxAdd({ t: 'slash', x: x + (Math.random() * 16 - 8), y: y + (Math.random() * 16 - 8), age: -i * 0.05, life: 0.24, s: (30 + i * 9) * big, col, dir });
 }
-function fxPillar(x, y, col) { fxAdd({ t: 'pillar', x, y, age: 0, life: 0.75, s: 40, col }); }
+function fxPillar(x, y, col) { fxAdd({ t: 'pillar', x, y, age: 0, life: 0.95, s: 46, col }); }
 function fxDeath(u) {
   if (!u.el) return; const p = fxPoint(u); const col = EL_COL[u.element] || '#ffffff';
   fxSparks(p.x, p.y, [col, '#ffffff', '#ffe9a3'], 26, 1.15, 1.2); fxMotes(p.x, p.y, col, 10, true);
@@ -2869,7 +2879,7 @@ function fxLoop(ts) {
       ctx.beginPath(); ctx.ellipse(p.x, p.y, p.s, p.s * 0.36, p.dir * 0.7, 3.6, 5.6); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(p.x, p.y, p.s * 0.7, p.s * 0.25, p.dir * 0.7, 3.9, 5.9); ctx.stroke();
     } else if (p.t === 'pillar') {
-      const h = 130 * Math.min(1, u * 2.4), a = Math.sin(Math.PI * Math.min(1, u)) * 0.5;
+      const h = 175 * Math.min(1, u * 2.4), a = Math.sin(Math.PI * Math.min(1, u)) * 0.5;
       const gr = ctx.createLinearGradient(0, p.y, 0, p.y - h);
       gr.addColorStop(0, p.col); gr.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.globalAlpha = a; ctx.fillStyle = gr; ctx.fillRect(p.x - p.s / 2, p.y - h, p.s, h);
@@ -2910,6 +2920,7 @@ function refreshUnit(u) {
   u.el.querySelector('.rg i').style.width = u.rage + '%';
   u.el.querySelector('.shieldTag').textContent = u.shield > 0 ? `盾 ${Math.round(u.shield)}` : '';
   u.el.classList.toggle('shielded', u.shield > 0);
+  u.el.classList.toggle('ragefull', u.rage >= 100 && u.alive);
   u.el.querySelector('.buffTag').textContent = u.buffT > 0 ? '疾风 +' : (u.tauntT > 0 ? '嘲讽' : '');
   if (!u.alive) u.el.classList.add('dead');
 }
@@ -2932,13 +2943,14 @@ function dealDamage(src, tgt, mult, opts = {}) {
   let rest = dmg, absorbed = 0;
   if (tgt.shield > 0) { absorbed = Math.min(tgt.shield, rest); tgt.shield -= absorbed; rest -= absorbed; }
   tgt.hp -= rest;
-  src.rage = Math.min(100, src.rage + 18); tgt.rage = Math.min(100, tgt.rage + 12);
+  src.rage = Math.min(100, src.rage + 13); tgt.rage = Math.min(100, tgt.rage + 9);
   const tier = crit ? 'crit' : (opts.tier || 'hit');
   dmgNum(tgt, '-' + dmg + (crit ? ' 暴' : ''), crit ? 'crit' : (tier === 'skill' ? 'skill' : ''));
   if (BT.animate && tgt.el) {
     const p = fxPoint(tgt);
     const cols = counter > 1 ? [EL_COL[src.element], '#ffffff', EL_COL[src.element]] : ['#ffe9a3', '#ffffff'];
     fxSparks(p.x, p.y, cols, tier === 'crit' ? 22 : tier === 'skill' ? 26 : 12, tier === 'hit' ? 0.9 : 1.25, tier === 'hit' ? 0.95 : 1.2);
+    if (tier === 'hit') fxSlash(p.x, p.y, cols[0], src.side === 'P' ? 1 : -1, 0.62);
     if (counter > 1) fxRing(p.x, p.y, EL_COL[src.element], 0.8);
     if (absorbed > 0) { fxSparks(p.x, p.y, ['#8cdcff', '#ffffff'], 8, 0.8, 0.9); if (tgt.shield <= 0) fxRing(p.x, p.y, '#8cdcff', 1); }
     tgt.el.classList.add('hurt'); setTimeout(() => tgt.el && tgt.el.classList.remove('hurt'), 130);
@@ -2967,6 +2979,7 @@ function castSkill(u) {
     b.dataset.tier = tier; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
   };
   banner();
+  if (BT.animate && u.el && (u.role === '直伤' || u.role === '异常' || u.role === '承伤肉')) { const cls = u.side === 'P' ? 'lungeBigR' : 'lungeBigL'; u.el.classList.remove(cls); void u.el.offsetWidth; u.el.classList.add(cls); setTimeout(() => u.el && u.el.classList.remove(cls), 680); }
   btLog(`${u.name} 施展【${skillNameOf(u)}】`, u.side === 'P');
   if (u.role === '直伤') { const t = pickTarget(u); if (t) { mainT = t; dealDamage(u, t, 2.2, { tier: 'skill' }); if (BT.animate && t.el) { const p = fxPoint(t); fxSlash(p.x, p.y, ecol, u.side === 'P' ? 1 : -1); if (tier >= 2) setTimeout(() => BT && t.alive && fxSlash(p.x + 6, p.y - 6, '#ffffff', u.side === 'P' ? 1 : -1), 90); fxSparks(p.x, p.y, [ecol, '#ffffff'], Math.round(6 * M), 1.1, 1); } } }
   else if (u.role === '异常') {
@@ -2983,10 +2996,11 @@ function castSkill(u) {
     u.tauntT = 4; u.shield += Math.round(u.tech * 1.6); if (BT.animate && u.el) { const p = fxPoint(u); fxRing(p.x, p.y, EL_COL['土'], 1.25); fxRing(p.x, p.y, '#ffffff', 0.8); if (tier >= 3) fxRing(p.x, p.y, ecol, 1.7, 0.8, 130); } const t = pickTarget(u); if (t) { mainT = t; dealDamage(u, t, 1.0, { tier: 'skill' }); } refreshUnit(u);
   }
   // 稀有度华丽梯度：越稀有越华丽（R 起步、SR 出符文、SSR 全场波、UR 天地变色）
-  if (BT.animate && tier >= 1) {
+  if (BT.animate) {
     const cp = u.el ? fxPoint(u) : null;
     const tp = mainT && mainT.el ? fxPoint(mainT) : cp;
-    if (cp) { fxRing(cp.x, cp.y, ecol, 0.85); fxMotes(cp.x, cp.y, ecol, 5, true); }
+    if (cp) { fxRing(cp.x, cp.y, ecol, 0.85); fxMotes(cp.x, cp.y, ecol, Math.round(6 * M), true); }
+    if (tier >= 1 && tp) fxGlow(tp.x, tp.y, ecol, 0.7);
     if (tier >= 2 && tp) { fxRune(tp.x, tp.y, ecol, 1); fxGlow(tp.x, tp.y, ecol, 0.9); BT.freeze = Math.max(BT.freeze, 0.2); }
     if (tier >= 3 && tp) {
       fxRing(tp.x, tp.y, ecol, 1.6, 0.85, 170); fxRing(tp.x, tp.y, '#ffffff', 1.2, 0.85, 130);
@@ -3028,14 +3042,14 @@ function combatStep(dt, animate) {
     if (u.stunT > 0) { u.stunT -= dt; continue; }
     u.cd -= dt;
     if (u.cd <= 0) {
-      const interval = clampN(2.7 * 60 / (60 + u.spd), 1.1, 3.1);
+      const interval = clampN(4.0 * 60 / (60 + u.spd), 1.7, 4.4);
       u.cd += interval;
       if (u.rage >= 100) castSkill(u);
       else {
         const t = pickTarget(u);
         if (t) {
-          if (animate && u.el) { const cls = u.side === 'P' ? 'lungeR' : 'lungeL'; u.el.classList.add(cls); setTimeout(() => u.el && u.el.classList.remove(cls), 170); }
-          dealDamage(u, t, 1);
+          if (animate && u.el) { const cls = u.side === 'P' ? 'lungeR' : 'lungeL'; u.el.classList.remove(cls); void u.el.offsetWidth; u.el.classList.add(cls); setTimeout(() => u.el && u.el.classList.remove(cls), 520); setTimeout(() => { if (BT && !BT.over) dealDamage(u, t, 1); }, 250); }
+          else dealDamage(u, t, 1);
         }
       }
     }
