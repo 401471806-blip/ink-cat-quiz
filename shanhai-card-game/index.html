@@ -1278,22 +1278,18 @@ function ribbonPointAt(restX) {
   const h = baseY;
   const a = frontX - u;
   if (a <= 0) return { bx: restX, by: baseY, tx: restX, ty: 0, back: false };
-  const fPx = tearDir > 0 ? frontX : packW - frontX;
-  const fY = tearYAt(fPx / packW * 100) / 100 * packH;
-  const r = rollR, sgn = tearDir, arc = Math.PI * 0.5 * r;
-  // 朝前垂落（用户定调）：撕下的膜绕过包口唇边往玩家一侧翻，沿包身正面耷拉下去，
-  // 不再往后翻回包身上方。先绕唇四分之一圆（弧长 arc），之后近竖直垂落；
-  // 膜宽方向随翻转从朝上旋到朝撕扯方向横展，远端是撕口的起始端、垂在最下方。
-  const ang = Math.min(Math.PI / 2, a / r);
-  let fwd, drop;
-  if (a <= arc) { fwd = r * Math.sin(ang); drop = r * (1 - Math.cos(ang)); }
-  else { fwd = r + (a - arc) * 0.07; drop = r + (a - arc) * 0.965; }
-  const sway = Math.sin(a * 0.045) * 2.2 * Math.min(1, a / 46);
-  const bx = fPx + sgn * fwd * 0.55 + sway;
-  const by = fY + drop;
-  const wx = sgn * h * Math.sin(ang) * 0.94;
-  const wy = -h * Math.cos(ang) + h * Math.sin(ang) * 0.12;
-  return { bx, by, tx: bx + wx, ty: by + wy, back: a <= arc && ang > 1.25 };
+  // 朝前折垂（用户定调的修法）：撕下的膜是一张连续片，绕撕口线朝玩家侧翻折、
+  // 贴着包身正面垂下——纹理保持原方向只上下翻折（折过去的膜就是这样），
+  // 不旋转、不拉伸、不叠瓦。近前锋处还在翻折途中（膜面转到侧棱），
+  // 离前锋越远垂得越实，并带一点下垂与轻摆。旧「舌头垂落」把纹理转了 90°
+  // 又叠瓦排布，真机上是硬边矩形板+重影，废弃。
+  const fold = Math.min(1, a / (rollR * Math.PI * 0.5 + 26));
+  const wy = -h * Math.cos(Math.PI * fold) * (fold >= 1 ? 0.96 : 1);
+  const sag = fold * a * 0.055;
+  const sway = Math.sin(a * 0.05) * 1.7 * fold;
+  const bx = restX + sway;
+  const by = baseY + fold * 2 + sag;
+  return { bx, by, tx: bx, ty: by + wy, back: fold > 0.45 };
 }
 function drawRibbon() {
   if (!tearTexReady) return;
@@ -1303,15 +1299,6 @@ function drawRibbon() {
   if (frontX > 6) {
     const fPx = tearDir > 0 ? frontX : packW - frontX;
     const fY = tearYAt(fPx / packW * 100) / 100 * packH;
-    // 垂膜在包身正面的投影：沿垂落方向的一道软影
-    const dropLen = Math.min(frontX * 0.965, packH - fY - 8);
-    if (dropLen > 12) {
-      const sg = ctx.createLinearGradient(0, (fY + 3) * DPRC, 0, (fY + dropLen) * DPRC);
-      sg.addColorStop(0, 'rgba(0,0,0,.26)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = sg;
-      const x0 = tearDir > 0 ? fPx + 2 : fPx - fY * 0.94 - 2;
-      ctx.fillRect(x0 * DPRC, (fY + 3) * DPRC, fY * 0.94 * DPRC, dropLen * DPRC);
-    }
     const sx = fPx - tearDir * rollR, sy = fY + 9;
     const g = ctx.createRadialGradient(sx * DPRC, sy * DPRC, 2, sx * DPRC, sy * DPRC, (rollR + 36) * DPRC);
     g.addColorStop(0, 'rgba(0,0,0,.30)'); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1326,6 +1313,16 @@ function drawRibbon() {
     cols.push({ rx, rx1, a: frontX - uMid });
   }
   cols.sort((p, q) => q.a - p.a); // 远端先画，前锋最后画（卷面在最上）
+  // 折垂片在包身上的影子：与膜片同形的剪影、偏移几像素——不是矩形垫板
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';
+  for (const c of cols) {
+    if (c.a <= 0) continue;
+    const L = ribbonPointAt(c.rx), R = ribbonPointAt(c.rx1);
+    ctx.beginPath();
+    ctx.moveTo((L.bx + 2.5) * DPRC, (L.by + 5) * DPRC); ctx.lineTo((L.tx + 2.5) * DPRC, (L.ty + 5) * DPRC);
+    ctx.lineTo((R.tx + 2.5) * DPRC, (R.ty + 5) * DPRC); ctx.lineTo((R.bx + 2.5) * DPRC, (R.by + 5) * DPRC);
+    ctx.closePath(); ctx.fill();
+  }
   for (const c of cols) {
     const L = ribbonPointAt(c.rx), R = ribbonPointAt(c.rx1);
     const tex = tearTexFace;
